@@ -193,16 +193,16 @@ Sejak tahun 1961, standar pembanding yang digunakan adalah **1/12 massa 1 atom C
 3. **Rutherford (1910)**: Percobaan hamburan sinar alfa pada lempeng emas. Sebagian besar ruang atom adalah hampa; inti bermuatan positif sangat kecil dan padat. *Kelemahan*: tidak menjelaskan mengapa elektron tidak jatuh ke inti (bertentangan dengan teori Maxwell).
 4. **Bohr (1913)**: Elektron beredar pada lintasan/kulit stasioner dengan tingkat energi tertentu tanpa memancarkan energi. Dapat berpindah lintasan dengan menyerap/melepas energi.
 5. **Mekanika Kuantum**: Berdasarkan dualisme gelombang-partikel (Louis de Broglie, 1923), persamaan gelombang/orbital (Erwin Schrödinger, 1926), dan asas ketidakpastian (Werner Heisenberg, 1927).""",
-        "contoh_harian": "- **Listrik Statis**: Menggosok penggaris plastik pada rambut kering membuatnya bermuatan sehingga dapat menarik potongan kertas kecil (membuktikan atom memiliki sifat listrik).
-- **Kembang Api & Lampu Neon**: Perpindahan elektron antar tingkat energi (teori Bohr) memancarkan warna cahaya khas.",
+        "contoh_harian": """- **Listrik Statis**: Menggosok penggaris plastik pada rambut kering membuatnya bermuatan sehingga dapat menarik potongan kertas kecil (membuktikan atom memiliki sifat listrik).
+- **Kembang Api & Lampu Neon**: Perpindahan elektron antar tingkat energi (teori Bohr) memancarkan warna cahaya khas.""",
         "contoh_soal": {
             "soal": "Atom Magnesium disimbolkan dengan ²⁴₁₂Mg²⁺. Tentukan jumlah proton, neutron, dan elektronnya!",
             "diketahui": "Z = 12, A = 24, Muatan ion = +2",
             "ditanyakan": "Jumlah p, n, dan e?",
             "rumus": "p = Z | n = A - Z | e = p - muatan",
-            "langkah": "1. Proton (p) = Z = 12.
+            "langkah": """1. Proton (p) = Z = 12.
 2. Neutron (n) = A - Z = 24 - 12 = 12.
-3. Karena ion positif (+2) berarti atom melepas 2 elektron, maka e = 12 - 2 = 10.",
+3. Karena ion positif (+2) berarti atom melepas 2 elektron, maka e = 12 - 2 = 10.""",
             "jawaban": "12 proton, 12 neutron, dan 10 elektron."
         },
         "rangkuman": "Atom terdiri dari inti (proton & neutron) dan elektron yang beredar pada kulit/orbital. Nomor atom menunjukkan identitas unsur (jumlah proton). Perkembangan model atom bergerak dari Dalton → Thomson → Rutherford → Bohr → Mekanika Kuantum berdasarkan fakta eksperimen."
@@ -237,16 +237,16 @@ Sejak tahun 1961, standar pembanding yang digunakan adalah **1/12 massa 1 atom C
 | **Energi Ionisasi** | Makin Kecil | Makin Besar |
 | **Afinitas Elektron** | Makin Kecil | Makin Besar |
 | **Keelektronegatifan** | Makin Kecil | Makin Besar |""",
-        "contoh_harian": "- **Kabel Listrik & Alat Masak**: Memanfaatkan sifat duktilitas, maleabilitas, serta daya hantar listrik dan panas dari logam (seperti Cu dan Al).
-- **Chip Komputer**: Memanfaatkan sifat semikonduktor dari unsur metaloid Silikon (Si).",
+        "contoh_harian": """- **Kabel Listrik & Alat Masak**: Memanfaatkan sifat duktilitas, maleabilitas, serta daya hantar listrik dan panas dari logam (seperti Cu dan Al).
+- **Chip Komputer**: Memanfaatkan sifat semikonduktor dari unsur metaloid Silikon (Si).""",
         "contoh_soal": {
             "soal": "Suatu unsur X memiliki nomor atom 17 (₁₇Cl). Tentukan letak unsur tersebut dalam sistem periodik modern!",
             "diketahui": "Nomor atom (Z) = 17",
             "ditanyakan": "Periode dan golongan unsur X?",
             "rumus": "Periode = jumlah kulit | Golongan A = elektron valensi",
-            "langkah": "1. Buat konfigurasi elektron: 2, 8, 7.
+            "langkah": """1. Buat konfigurasi elektron: 2, 8, 7.
 2. Jumlah kulit = 3 (K, L, M) → Periode 3.
-3. Elektron valensi = 7 → Golongan VIIA (Halogen).",
+3. Elektron valensi = 7 → Golongan VIIA (Halogen).""",
             "jawaban": "Periode 3, Golongan VIIA."
         },
         "rangkuman": "Sistem periodik modern (Moseley) disusun berdasarkan kenaikan nomor atom. Jumlah kulit menentukan periode, elektron valensi menentukan golongan utama. Jari-jari atom berbanding terbalik dengan energi ionisasi, afinitas elektron, dan keelektronegatifan."
@@ -276,8 +276,8 @@ Sejak tahun 1961, standar pembanding yang digunakan adalah **1/12 massa 1 atom C
 ### C. Perbandingan Sifat Fisis
 - **Senyawa Ion**: Titik didih/leleh tinggi, keras tapi rapuh, larut dalam air, menghantarkan listrik dalam bentuk **lelehan dan larutan** (padatan tidak).
 - **Senyawa Kovalen**: Titik didih/leleh rendah, lunak, umumnya larut di pelarut organik, umumnya tidak menghantarkan listrik.""",
-        "contoh_harian": "- **Garam Dapur (NaCl)**: Contoh senyawa ionik yang berwujud kristal padat pada suhu ruang dan larut dalam air.
-- **Air (H₂O)**: Ikatan kovalen polar yang memiliki tegangan permukaan tinggi sehingga serangga kecil dapat berjalan di atas permukaan air.",
+        "contoh_harian": """- **Garam Dapur (NaCl)**: Contoh senyawa ionik yang berwujud kristal padat pada suhu ruang dan larut dalam air.
+- **Air (H₂O)**: Ikatan kovalen polar yang memiliki tegangan permukaan tinggi sehingga serangga kecil dapat berjalan di atas permukaan air.""",
         "contoh_soal": {
             "soal": "Unsur A berasal dari golongan IIA dan B dari golongan VIA. Tentukan rumus senyawa ion yang terbentuk!",
             "diketahui": "A (Gol IIA → melepas 2 e⁻ → A²⁺), B (Gol VIA → menangkap 2 e⁻ → B²⁻)",
@@ -314,8 +314,8 @@ Sejak tahun 1961, standar pembanding yang digunakan adalah **1/12 massa 1 atom C
 - **V (STP, 0°C, 1 atm) = n × 22,4 L**.
 - **Gas Ideal (non-STP)**: **P × V = n × R × T** (R = 0,082 L·atm/mol·K).
 - **Pereaksi Pembatas**: Pereaksi yang habis lebih dahulu (hasil bagi mol / koefisien paling kecil).""",
-        "contoh_harian": "- **Memasak & Resep**: Menentukan pereaksi pembatas mirip dengan membuat kue — jika tepung habis duluan meski gula masih banyak, jumlah kue dibatasi oleh tepung.
-- **Pembakaran Kayu**: Terlihat lebih ringan karena gas CO₂ dan uap air terlepas ke udara bebas; jika ditimbang dalam wadah tertutup, massanya tetap (Lavoisier).",
+        "contoh_harian": """- **Memasak & Resep**: Menentukan pereaksi pembatas mirip dengan membuat kue — jika tepung habis duluan meski gula masih banyak, jumlah kue dibatasi oleh tepung.
+- **Pembakaran Kayu**: Terlihat lebih ringan karena gas CO₂ dan uap air terlepas ke udara bebas; jika ditimbang dalam wadah tertutup, massanya tetap (Lavoisier).""",
         "contoh_soal": {
             "soal": "Hitung volume 0,5 mol gas hidrogen (H₂) yang dihasilkan pada keadaan STP (0°C, 1 atm)!",
             "diketahui": "n = 0,5 mol, keadaan STP (V_m = 22,4 L/mol)",
@@ -346,8 +346,8 @@ Menurut **Svante Arrhenius**, elektrolit di dalam air terurai menjadi **ion-ion 
 | **Senyawa Ion (NaCl)** | Tidak | **Ya** | **Ya** |
 | **Senyawa Kovalen Polar (HCl)** | Tidak | Tidak | **Ya** |
 | **Non-Elektrolit (Gula)** | Tidak | Tidak | Tidak |""",
-        "contoh_harian": "- **Cairan Tubuh & Oralit**: Tubuh manusia membutuhkan ion Na⁺ dan K⁺ (elektrolit) agar impuls saraf bekerja normal.
-- **Air Aki**: Menggunakan larutan asam sulfat (H₂SO₄), contoh elektrolit kuat.",
+        "contoh_harian": """- **Cairan Tubuh & Oralit**: Tubuh manusia membutuhkan ion Na⁺ dan K⁺ (elektrolit) agar impuls saraf bekerja normal.
+- **Air Aki**: Menggunakan larutan asam sulfat (H₂SO₄), contoh elektrolit kuat.""",
         "contoh_soal": {
             "soal": "Mengapa lelehan NaCl dapat menghantarkan listrik, sedangkan padatan NaCl tidak?",
             "diketahui": "NaCl adalah senyawa ion.",
@@ -386,8 +386,8 @@ Menurut **Svante Arrhenius**, elektrolit di dalam air terurai menjadi **ion-ion 
 
 ### D. Tata Nama Sistem Stock (Alfred Stock)
 Biloks unsur yang memiliki lebih dari 1 biloks ditulis dengan **angka Romawi** tanpa spasi. Contoh: FeO = besi(II) oksida, PCl₅ = fosfor(V) klorida.""",
-        "contoh_harian": "- **Apel Kecokelatan**: Oksidasi enzimatis saat daging buah terpapar oksigen udara.
-- **Perkaratan Besi (Fe₂O₃)**: Reaksi oksidasi logam besi oleh oksigen dan air.",
+        "contoh_harian": """- **Apel Kecokelatan**: Oksidasi enzimatis saat daging buah terpapar oksigen udara.
+- **Perkaratan Besi (Fe₂O₃)**: Reaksi oksidasi logam besi oleh oksigen dan air.""",
         "contoh_soal": {
             "soal": "Tentukan bilangan oksidasi atom Cl dalam senyawa HClO₄!",
             "diketahui": "HClO₄ netral, biloks H = +1, biloks O = -2",
@@ -421,8 +421,8 @@ Biloks unsur yang memiliki lebih dari 1 biloks ditulis dengan **angka Romawi** t
 - Dipisahkan melalui **distilasi bertingkat** berdasarkan perbedaan titik didih: Gas (C₁–C₄) → Bensin (C₅–C₁₀) → Nafta → Kerosin (C₁₁–C₁₄) → Solar (C₁₅–C₁₇) → Pelumas → Lilin → Bitumen/Aspal.
 - **Bilangan Oktan**: Mengukur kemampuan bensin mengatasi ketukan (*knocking*). n-heptana = **0**, isooktana = **100**.
 - **Dampak Pembakaran**: TEL (mengandung timbal/Pb beracun), pembakaran tidak sempurna menghasilkan gas **CO** (mengikat hemoglobin 200× lebih kuat dari O₂), dan gas **SO₂** penyebab hujan asam.""",
-        "contoh_harian": "- **Gas LPG & Karbit**: Propana/butana (alkana) digunakan untuk memasak, sedangkan etuna/asetilena (alkuna) dipakai untuk mengelas logam dan mematangkan buah.
-- **Bensin & Lingkungan**: Penggunaan bensin bebas timbal (tanpa TEL) mencegah pencemaran logam berat Pb.",
+        "contoh_harian": """- **Gas LPG & Karbit**: Propana/butana (alkana) digunakan untuk memasak, sedangkan etuna/asetilena (alkuna) dipakai untuk mengelas logam dan mematangkan buah.
+- **Bensin & Lingkungan**: Penggunaan bensin bebas timbal (tanpa TEL) mencegah pencemaran logam berat Pb.""",
         "contoh_soal": {
             "soal": "Jika suatu bensin memiliki komposisi 65% isooktana dan 35% n-heptana, berapakah bilangan oktannya?",
             "diketahui": "Isooktana = 65% (nilai 100), n-heptana = 35% (nilai 0)",
@@ -453,8 +453,8 @@ Biloks unsur yang memiliki lebih dari 1 biloks ditulis dengan **angka Romawi** t
 4. **Efisiensi energi** (reaksi pada suhu/tekanan ruang bila memungkinkan).
 5. **Penggunaan bahan baku terbarukan** (misal bioetanol).
 6. **Produk mudah terurai (*biodegradable*)** di lingkungan.""",
-        "contoh_harian": "- **Penggantian TEL dengan MTBE/Etanol**: Mengurangi emisi logam berat timbal.
-- **Kantong Plastik Biodegradable**: Terbuat dari pati singkong agar mudah terurai mikroorganisme.",
+        "contoh_harian": """- **Penggantian TEL dengan MTBE/Etanol**: Mengurangi emisi logam berat timbal.
+- **Kantong Plastik Biodegradable**: Terbuat dari pati singkong agar mudah terurai mikroorganisme.""",
         "contoh_soal": {
             "soal": "Mengapa penggunaan katalis mendukung prinsip Kimia Hijau?",
             "diketahui": "Katalis mempercepat reaksi dan menurunkan energi aktivasi.",
@@ -693,10 +693,8 @@ elif menu == "📚 Materi Pembelajaran":
 
     t1, t2, t3, t4, t5 = st.tabs(["1. Pengantar", "2. Teori Lengkap", "3. Kehidupan Sehari-hari", "4. Contoh Soal", "5. Rangkuman"])
     with t1:
-        st.markdown(f"### 🎯 Tujuan Pembelajaran
-{ch['cp_tujuan']}")
-        st.markdown(f"### 💡 Gambaran Umum
-{ch['pengantar']}")
+        st.markdown(f"### 🎯 Tujuan Pembelajaran\n{ch['cp_tujuan']}")
+        st.markdown(f"### 💡 Gambaran Umum\n{ch['pengantar']}")
     with t2:
         st.markdown(ch["teori_lengkap"])
     with t3:
@@ -708,8 +706,7 @@ elif menu == "📚 Materi Pembelajaran":
             st.write(f"**Diketahui:** {cs['diketahui']}")
             st.write(f"**Ditanyakan:** {cs['ditanyakan']}")
             st.write(f"**Rumus / Prinsip:** {cs['rumus']}")
-            st.info(f"**Langkah:**
-{cs['langkah']}")
+            st.info(f"**Langkah:**\n{cs['langkah']}")
             st.success(f"**Jawaban:** {cs['jawaban']}")
     with t5:
         st.markdown(ch["rangkuman"])
@@ -838,14 +835,10 @@ elif menu == "🎮 Game Edukasi Hybrid":
             if st.button("🚀 Kunci Jawaban", disabled=st.session_state.battle_answered):
                 st.session_state.battle_answered = True
                 if ans == q["jawab"]:
-                    st.success(f"✅ BENAR! +15 XP
-
-**Pembahasan:** {q['bahas']}")
+                    st.success(f"✅ BENAR! +15 XP\n\n**Pembahasan:** {q['bahas']}")
                     add_xp(15, "Quiz Battle")
                 else:
-                    st.error(f"❌ Belum tepat. Jawaban benar: **{q['jawab']}**
-
-**Pembahasan:** {q['bahas']}")
+                    st.error(f"❌ Belum tepat. Jawaban benar: **{q['jawab']}**\n\n**Pembahasan:** {q['bahas']}")
         with col_b2:
             if st.button("⏭️ Soal Berikutnya"):
                 st.session_state.battle_q = random.choice(db["questions"])
@@ -935,8 +928,7 @@ elif menu == "📝 Latihan & Evaluasi":
             with st.expander("📖 Lihat Pembahasan Lengkap", expanded=True):
                 for i, q in enumerate(q_list):
                     is_ok = user_answers[i] == q["jawab"]
-                    st.markdown(f"{'✅' if is_ok else '❌'} **Soal {i+1}:** Jawaban kamu: `{user_answers[i]}` | Kunci: **`{q['jawab']}`**
-> {q['bahas']}")
+                    st.markdown(f"{'✅' if is_ok else '❌'} **Soal {i+1}:** Jawaban kamu: `{user_answers[i]}` | Kunci: **`{q['jawab']}`**\n> {q['bahas']}")
 
 # ==========================================
 # 6. DASHBOARD TUTOR
