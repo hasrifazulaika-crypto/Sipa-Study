@@ -1,1025 +1,1007 @@
-import streamlit as st
-import pandas as pd
-import numpy as np
-import json
-import os
-import datetime
-import random
-import plotly.express as px
-import plotly.graph_objects as go
-
-# ==========================================
-# KONFIGURASI HALAMAN & TEMA (UI/UX PREMIUM)
-# ==========================================
-st.set_page_config(
-    page_title="SIPA STUDY — Kimia Kelas X Kurikulum Merdeka",
-    page_icon="🧪",
-    layout="wide",
-    initial_sidebar_state="expanded"
-)
-
-CUSTOM_CSS = """
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    
-    html, body, [class*="css"] {
-        font-family: 'Plus Jakarta Sans', sans-serif;
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SIPA STUDY: ChemQuest Dinamis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    input, textarea, select { user-select: text; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top left, #1e293b 0%, #0f172a 55%, #020617 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
     }
-    .main-header {
-        background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #312e81 100%);
-        padding: 2rem;
-        border-radius: 16px;
-        color: white;
-        margin-bottom: 1.5rem;
-        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
-        border: 1px solid rgba(56, 189, 248, 0.25);
+    h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+    .bg-orb {
+      position: fixed; border-radius: 50%; filter: blur(90px); opacity: 0.16; pointer-events: none; z-index: 0;
     }
-    .main-header h1 {
-        color: #ffffff;
-        font-weight: 800;
-        margin-bottom: 0.25rem;
-        letter-spacing: -0.5px;
+    .btn-arcade {
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.15s ease;
+      box-shadow: 0 5px 0 rgba(0,0,0,0.4), 0 8px 16px rgba(0,0,0,0.28);
     }
-    .main-header p {
-        color: #bae6fd;
-        font-size: 1.05rem;
-        margin: 0;
+    .btn-arcade:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-arcade:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.4), 0 4px 10px rgba(0,0,0,0.25);
     }
-    .metric-card {
-        background: #ffffff;
-        border-radius: 14px;
-        padding: 1.25rem;
-        border: 1px solid #e2e8f0;
-        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-        text-align: center;
+    .game-card {
+      background: rgba(30, 41, 59, 0.78);
+      backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(148, 163, 184, 0.22);
+      transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
-    .metric-val {
-        font-size: 1.9rem;
-        font-weight: 800;
-        color: #1e3a8a;
+    .game-card:hover {
+      transform: translateY(-6px);
+      border-color: rgba(56, 189, 248, 0.8);
+      box-shadow: 0 18px 34px -10px rgba(56, 189, 248, 0.3);
     }
-    .metric-label {
-        font-size: 0.85rem;
-        color: #64748b;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
+    /* 3D Flip Card for Memory Game */
+    .mem-card { perspective: 900px; cursor: pointer; }
+    .mem-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
     }
-    .chapter-card {
-        background: #ffffff;
-        border-left: 5px solid #0284c7;
-        border-radius: 12px;
-        padding: 1.25rem;
-        margin-bottom: 1rem;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-        border-top: 1px solid #f1f5f9;
-        border-right: 1px solid #f1f5f9;
-        border-bottom: 1px solid #f1f5f9;
+    .mem-card.flipped .mem-inner, .mem-card.matched .mem-inner { transform: rotateY(180deg); }
+    .mem-face {
+      position: absolute; inset: 0; backface-visibility: hidden;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      border-radius: 16px; padding: 8px;
     }
-    .badge-kurmer {
-        background-color: #dbeafe;
-        color: #1e40af;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        display: inline-block;
-        margin-right: 0.4rem;
+    .mem-back {
+      background: linear-gradient(135deg, #4f46e5, #0ea5e9);
+      border: 2px solid rgba(255,255,255,0.3);
     }
-    .badge-pengayaan {
-        background-color: #f3e8ff;
-        color: #6b21a8;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 700;
-        display: inline-block;
-        margin-right: 0.4rem;
+    .mem-front {
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      transform: rotateY(180deg);
     }
-    .badge-source {
-        background-color: #e0f2fe;
-        color: #0369a1;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        font-size: 0.75rem;
-        font-weight: 600;
-        display: inline-block;
+    .mem-card.matched .mem-front {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
     }
-    .element-box {
-        background: linear-gradient(145deg, #0f172a, #1e293b);
-        color: white;
-        padding: 1.5rem;
-        border-radius: 14px;
-        border: 2px solid #38bdf8;
-        text-align: center;
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
     }
-    .stButton>button {
-        border-radius: 10px;
-        font-weight: 600;
-        transition: all 0.2s ease;
+    .shake { animation: shake 0.35s ease; }
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(0.8); opacity: 0.9; }
+      100% { transform: translateY(-70px) scale(1.2); opacity: 0; }
     }
-    .stButton>button:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+    .bubble {
+      position: absolute; border-radius: 50%; background: rgba(255,255,255,0.55);
+      animation: bubbleRise 2.2s infinite ease-in;
     }
-</style>
-"""
-st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body class="relative">
+  <!-- Background Glow -->
+  <div class="bg-orb w-96 h-96 bg-sky-500 -top-24 -left-24"></div>
+  <div class="bg-orb w-96 h-96 bg-emerald-500 bottom-0 right-0"></div>
+  <div class="bg-orb w-72 h-72 bg-fuchsia-500 top-1/2 left-1/3"></div>
 
-# ==========================================
-# DATA & PERSISTENSI LOKAL (JSON DATABASE)
-# ==========================================
-DATA_FILE = "sipa_study_data.json"
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-30 w-full px-3 sm:px-6 py-3 bg-slate-900/85 backdrop-blur-md border-b border-slate-700/70">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="showView('lobby')">
+        <span class="text-2xl sm:text-3xl">🧪</span>
+        <div>
+          <h1 class="text-base sm:text-xl font-bold leading-none bg-gradient-to-r from-sky-400 via-emerald-300 to-amber-300 bg-clip-text text-transparent">
+            SIPA ChemQuest
+          </h1>
+          <p class="text-[10px] sm:text-xs text-slate-300 font-medium">Dinamis • Edukatif • Arcade</p>
+        </div>
+      </div>
 
-DEFAULT_SOURCES = [
-    {
-        "id": "src_bse_2009",
-        "title": "Memahami Kimia 1: SMA/MA Untuk Kelas X, Semester 1 dan 2",
-        "author": "Irvan Permana",
-        "publisher": "Pusat Perbukuan, Departemen Pendidikan Nasional (PT. Intan Pariwara)",
-        "year": 2009,
-        "isbn": "978-979-068-177-4",
-        "type": "Buku Teks Utama (BSE)"
-    },
-    {
-        "id": "src_kurmer_cp",
-        "title": "Capaian Pembelajaran Kimia Fase E (Kurikulum Merdeka)",
-        "author": "Kemendikbudristek RI",
-        "publisher": "Kemendikbudristek",
-        "year": 2024,
-        "isbn": "-",
-        "type": "Acuan Kurikulum"
-    }
-]
+      <!-- Nav Buttons -->
+      <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button onclick="showView('lobby')" data-nav="lobby" class="nav-btn btn-arcade bg-sky-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">🎮 Lobby Game</button>
+        <button onclick="showView('materi')" data-nav="materi" class="nav-btn btn-arcade bg-slate-800 border border-slate-600 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">📚 Materi Belajar</button>
+        <button onclick="showView('cms')" data-nav="cms" class="nav-btn btn-arcade bg-slate-800 border border-slate-600 text-slate-200 px-3 py-1.5 rounded-xl text-xs font-bold">⚙️ Kelola Materi</button>
+      </nav>
 
-DEFAULT_CHAPTERS = [
-    {
-        "id": "bab1",
-        "judul": "Bab 1: Struktur Atom",
-        "kategori": "Fase E (Inti & Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "1 - 20",
-        "cp_tujuan": "Menentukan partikel dasar (proton, elektron, neutron), nomor atom & massa, isotop/isobar/isoton, Ar & Mr, konfigurasi elektron Bohr, dan perkembangan model atom.",
-        "pengantar": "Atom merupakan partikel paling kecil yang masih mempunyai sifat unsur. Jari-jari suatu atom sekitar 3 - 15 nm (1 nm = 10^-9 m). Karena tidak dapat diamati langsung dengan mata telanjang, ilmuwan membangun model atom berdasarkan eksperimen.",
-        "teori_lengkap": """### A. Partikel Penyusun Atom
-1. **Elektron (e⁻)**: Bermuatan negatif (-1, atau -1,6 × 10⁻¹⁹ C), massa 9,11 × 10⁻²⁸ g (0,00055 sma). Ditemukan oleh **J.J. Thomson (1897)** melalui percobaan tabung sinar katode, dan muatannya ditentukan oleh **Robert Millikan (1909)**.
-2. **Proton (p⁺)**: Bermuatan positif (+1, atau +1,6 × 10⁻¹⁹ C), massa 1,6726 × 10⁻²⁴ g (1,00728 sma). Ditemukan oleh **Eugen Goldstein (1886)** melalui percobaan sinar anode (sinar positif).
-3. **Neutron (n⁰)**: Tidak bermuatan (0), massa 1,6750 × 10⁻²⁴ g (1,00866 sma). Ditemukan oleh **James Chadwick (1932)** menindaklanjuti percobaan Bothe & Becker (1930) pada berilium.
-
-### B. Nomor Atom dan Nomor Massa
-Notasi inti atom: **ᵃᴢX**
-- **Z (Nomor Atom)** = jumlah proton (p) = jumlah elektron (pada atom netral).
-- **A (Nomor Massa)** = jumlah proton (p) + jumlah neutron (n).
-- Untuk **Ion Positif (kation)**: e = p - muatan.
-- Untuk **Ion Negatif (anion)**: e = p + muatan.
-
-### C. Isotop, Isobar, dan Isoton
-- **Isotop**: Nomor atom (Z) sama, nomor massa (A) berbeda (contoh: ¹²₆C dan ¹⁴₆C).
-- **Isobar**: Nomor massa (A) sama, nomor atom (Z) berbeda (contoh: ¹⁴₆C dan ¹⁴₇N).
-- **Isoton**: Jumlah neutron (A - Z) sama dari unsur berbeda (contoh: ¹³₆C dan ¹⁴₇N, sama-sama n = 7).
-
-### D. Massa Atom Relatif (Ar) dan Massa Molekul Relatif (Mr)
-Sejak tahun 1961, standar pembanding yang digunakan adalah **1/12 massa 1 atom C-12** (= 1 sma = 1,66057 × 10⁻²⁴ g).
-- **Mr = Σ Ar** (jumlah seluruh massa atom relatif penyusun molekul/rumus).
-
-### E. Konfigurasi Elektron (Kulit Atom Bohr)
-- Jumlah maksimum elektron pada kulit ke-n: **2n²** (K=2, L=8, M=18, N=32).
-- Maksimum elektron pada kulit terluar adalah **8**.
-- **Elektron valensi**: jumlah elektron pada kulit terluar (Contoh: ₁₁Na = 2, 8, 1 → e⁻ valensi = 1).
-
-### F. Perkembangan Model Atom
-1. **Dalton (1803)**: Bola pejal tidak dapat dibagi lagi. *Kelemahan*: tidak menjelaskan sifat listrik dan gaya gabung unsur.
-2. **Thomson (1897)**: Model "roti kismis" — bola pejal bermuatan positif dengan elektron tersebar di dalamnya. *Kelemahan*: belum menjelaskan adanya inti atom.
-3. **Rutherford (1910)**: Percobaan hamburan sinar alfa pada lempeng emas. Sebagian besar ruang atom adalah hampa; inti bermuatan positif sangat kecil dan padat. *Kelemahan*: tidak menjelaskan mengapa elektron tidak jatuh ke inti (bertentangan dengan teori Maxwell).
-4. **Bohr (1913)**: Elektron beredar pada lintasan/kulit stasioner dengan tingkat energi tertentu tanpa memancarkan energi. Dapat berpindah lintasan dengan menyerap/melepas energi.
-5. **Mekanika Kuantum**: Berdasarkan dualisme gelombang-partikel (Louis de Broglie, 1923), persamaan gelombang/orbital (Erwin Schrödinger, 1926), dan asas ketidakpastian (Werner Heisenberg, 1927).""",
-        "contoh_harian": """- **Listrik Statis**: Menggosok penggaris plastik pada rambut kering membuatnya bermuatan sehingga dapat menarik potongan kertas kecil (membuktikan atom memiliki sifat listrik).
-- **Kembang Api & Lampu Neon**: Perpindahan elektron antar tingkat energi (teori Bohr) memancarkan warna cahaya khas.""",
-        "contoh_soal": {
-            "soal": "Atom Magnesium disimbolkan dengan ²⁴₁₂Mg²⁺. Tentukan jumlah proton, neutron, dan elektronnya!",
-            "diketahui": "Z = 12, A = 24, Muatan ion = +2",
-            "ditanyakan": "Jumlah p, n, dan e?",
-            "rumus": "p = Z | n = A - Z | e = p - muatan",
-            "langkah": """1. Proton (p) = Z = 12.
-2. Neutron (n) = A - Z = 24 - 12 = 12.
-3. Karena ion positif (+2) berarti atom melepas 2 elektron, maka e = 12 - 2 = 10.""",
-            "jawaban": "12 proton, 12 neutron, dan 10 elektron."
-        },
-        "rangkuman": "Atom terdiri dari inti (proton & neutron) dan elektron yang beredar pada kulit/orbital. Nomor atom menunjukkan identitas unsur (jumlah proton). Perkembangan model atom bergerak dari Dalton → Thomson → Rutherford → Bohr → Mekanika Kuantum berdasarkan fakta eksperimen."
-    },
-    {
-        "id": "bab2",
-        "judul": "Bab 2: Sistem Periodik Unsur",
-        "kategori": "Fase E (Inti & Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "21 - 40",
-        "cp_tujuan": "Membandingkan perkembangan tabel periodik, menentukan letak unsur dari konfigurasi elektron, mengklasifikasikan logam/nonlogam/metaloid, serta menganalisis sifat periodik unsur.",
-        "pengantar": "Pengelompokan unsur berdasarkan kemiripan sifat sangat penting agar lebih dari seratus unsur di alam mudah dipelajari dan diprediksi sifat kimianya.",
-        "teori_lengkap": """### A. Perkembangan Sistem Periodik
-1. **Triade Dobereiner (1829)**: Kelompok berisi 3 unsur; massa atom unsur kedua merupakan rata-rata unsur pertama dan ketiga (Contoh: Li, Na, K).
-2. **Hukum Oktaf Newlands (1864)**: Disusun berdasarkan kenaikan massa atom; unsur ke-1 mirip dengan ke-8. Hanya berlaku untuk unsur bermassa rendah (gas mulia belum ditemukan).
-3. **Sistem Periodik Mendeleev (1869/1871)**: Disusun berdasarkan kenaikan massa atom & kemiripan sifat. *Kelebihan*: menyediakan kotak kosong & berhasil meramal unsur baru seperti Eka-Silikon (Germanium). *Kekurangan*: ada unsur terbalik seperti Te (128) sebelum I (127).
-4. **Sistem Periodik Modern — Henry Moseley (1914)**: Disusun berdasarkan **kenaikan nomor atom** dan kemiripan sifat. Terdiri dari **7 Periode** (mendatar) dan **Golongan A (utama) & B (transisi)** (tegak).
-
-### B. Hubungan Konfigurasi Elektron dengan Letak Unsur (Golongan A)
-- **Nomor Periode** = Jumlah kulit atom.
-- **Nomor Golongan** = Jumlah elektron valensi (kecuali Helium/He di VIIIA dengan e⁻ valensi 2).
-- Nama Golongan A: IA (Alkali), IIA (Alkali Tanah), IIIA (Boron), IVA (Karbon), VA (Nitrogen), VIA (Oksigen), VIIA (Halogen), VIIIA (Gas Mulia).
-
-### C. Logam, Nonlogam, dan Metaloid
-- **Logam**: Mengkilap, penghantar panas & listrik baik, dapat ditempa (**maleabilitas**), dapat ditarik menjadi kawat (**duktilitas**).
-- **Metaloid (semilogam)**: Terletak di batas tangga diagonal (contoh: B, Si, Ge, As, Sb, Te).
-
-### D. Sifat-Sifat Periodik Unsur
-| Sifat Periodik | Dalam 1 Golongan (Atas → Bawah) | Dalam 1 Periode (Kiri → Kanan) |
-| :--- | :--- | :--- |
-| **Jari-jari Atom** | Makin Besar | Makin Kecil |
-| **Energi Ionisasi** | Makin Kecil | Makin Besar |
-| **Afinitas Elektron** | Makin Kecil | Makin Besar |
-| **Keelektronegatifan** | Makin Kecil | Makin Besar |""",
-        "contoh_harian": """- **Kabel Listrik & Alat Masak**: Memanfaatkan sifat duktilitas, maleabilitas, serta daya hantar listrik dan panas dari logam (seperti Cu dan Al).
-- **Chip Komputer**: Memanfaatkan sifat semikonduktor dari unsur metaloid Silikon (Si).""",
-        "contoh_soal": {
-            "soal": "Suatu unsur X memiliki nomor atom 17 (₁₇Cl). Tentukan letak unsur tersebut dalam sistem periodik modern!",
-            "diketahui": "Nomor atom (Z) = 17",
-            "ditanyakan": "Periode dan golongan unsur X?",
-            "rumus": "Periode = jumlah kulit | Golongan A = elektron valensi",
-            "langkah": """1. Buat konfigurasi elektron: 2, 8, 7.
-2. Jumlah kulit = 3 (K, L, M) → Periode 3.
-3. Elektron valensi = 7 → Golongan VIIA (Halogen).""",
-            "jawaban": "Periode 3, Golongan VIIA."
-        },
-        "rangkuman": "Sistem periodik modern (Moseley) disusun berdasarkan kenaikan nomor atom. Jumlah kulit menentukan periode, elektron valensi menentukan golongan utama. Jari-jari atom berbanding terbalik dengan energi ionisasi, afinitas elektron, dan keelektronegatifan."
-    },
-    {
-        "id": "bab3",
-        "judul": "Bab 3: Ikatan Kimia",
-        "kategori": "Fase E (Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "41 - 54",
-        "cp_tujuan": "Menjelaskan kaidah duplet & oktet, pembentukan ikatan ion, kovalen (tunggal/rangkap/koordinasi), ikatan logam, serta sifat fisis senyawanya.",
-        "pengantar": "Atom-atom jarang berada bebas di alam; mereka berikatan dengan atom lain untuk mencapai konfigurasi elektron yang stabil seperti gas mulia (duplet/oktet).",
-        "teori_lengkap": """### A. Susunan Elektron Stabil (Kaidah Duplet & Oktet)
-- Gas mulia (VIIIA) sangat stabil karena kulit terluarnya terisi penuh (2 untuk He = **duplet**, 8 untuk Ne, Ar, Kr, Xe, Rn = **oktet**).
-- Atom dengan e⁻ valensi 1, 2, 3 cenderung **melepas elektron** (membentuk ion positif).
-- Atom dengan e⁻ valensi 4, 5, 6, 7 cenderung **menerima elektron** atau **memakai bersama**.
-
-### B. Jenis-Jenis Ikatan Kimia
-1. **Ikatan Ion (Elektrovalen)**: Serah terima elektron antara **logam** dan **nonlogam** akibat gaya tarik elektrostatik (Contoh: NaCl, MgBr₂, K₂O).
-2. **Ikatan Kovalen**: Pemakaian bersama pasangan elektron antara sesama **nonlogam**.
-   - Tunggal (H–H), Rangkap dua (O=O), Rangkap tiga (N≡N).
-   - **Polar**: Ada perbedaan keelektronegatifan & tidak simetris (contoh: HCl, H₂O, NH₃).
-   - **Nonpolar**: Tidak ada kutub muatan (contoh: Br₂, CH₄, CO₂).
-3. **Ikatan Kovalen Koordinasi**: Pasangan elektron milik bersama berasal dari **satu atom saja** (Contoh: ion NH₄⁺).
-4. **Ikatan Logam**: Gaya tarik antara ion positif logam dengan lautan elektron valensi yang bergerak bebas.
-
-### C. Perbandingan Sifat Fisis
-- **Senyawa Ion**: Titik didih/leleh tinggi, keras tapi rapuh, larut dalam air, menghantarkan listrik dalam bentuk **lelehan dan larutan** (padatan tidak).
-- **Senyawa Kovalen**: Titik didih/leleh rendah, lunak, umumnya larut di pelarut organik, umumnya tidak menghantarkan listrik.""",
-        "contoh_harian": """- **Garam Dapur (NaCl)**: Contoh senyawa ionik yang berwujud kristal padat pada suhu ruang dan larut dalam air.
-- **Air (H₂O)**: Ikatan kovalen polar yang memiliki tegangan permukaan tinggi sehingga serangga kecil dapat berjalan di atas permukaan air.""",
-        "contoh_soal": {
-            "soal": "Unsur A berasal dari golongan IIA dan B dari golongan VIA. Tentukan rumus senyawa ion yang terbentuk!",
-            "diketahui": "A (Gol IIA → melepas 2 e⁻ → A²⁺), B (Gol VIA → menangkap 2 e⁻ → B²⁻)",
-            "ditanyakan": "Rumus senyawa ionik?",
-            "rumus": "Jumlah muatan positif = jumlah muatan negatif",
-            "langkah": "A²⁺ + B²⁻ → AB (karena +2 dan -2 sudah netral dengan perbandingan 1:1).",
-            "jawaban": "AB"
-        },
-        "rangkuman": "Atom berikatan agar stabil sesuai kaidah duplet/oktet. Ikatan ion terjadi melalui serah terima elektron, ikatan kovalen melalui pemakaian bersama, dan ikatan logam melalui awan elektron bebas."
-    },
-    {
-        "id": "bab4",
-        "judul": "Bab 4: Stoikiometri & Hukum Dasar Kimia",
-        "kategori": "Fase E (Inti & Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "55 - 84",
-        "cp_tujuan": "Menuliskan tata nama senyawa, menyetarakan persamaan reaksi, membuktikan 5 hukum dasar kimia, serta melakukan perhitungan mol, rumus empiris/molekul, air kristal, dan pereaksi pembatas.",
-        "pengantar": "Stoikiometri adalah ilmu hitung kimia. Sama seperti kita menimbang beras dalam kilogram ketimbang menghitung butirannya, kimiawan menggunakan satuan 'mol' untuk menghitung partikel atom dan molekul.",
-        "teori_lengkap": """### A. Tata Nama Senyawa (IUPAC)
-- **Biner Logam + Nonlogam (Ion)**: Nama logam + nonlogam berakhiran *-ida*. Jika muatan logam > 1 jenis, beri angka Romawi (Contoh: Cu₂O = tembaga(I) oksida).
-- **Biner Nonlogam + Nonlogam (Kovalen)**: Gunakan awalan Yunani (mono, di, tri, tetra, penta, heksa, ...). Contoh: CO₂ = karbon dioksida, P₄O₁₀ = tetrafosforus dekaoksida.
-- **Asam, Basa, Garam**: HCl = asam klorida, NaOH = natrium hidroksida, Al₂(SO₄)₃ = aluminium sulfat.
-
-### B. Hukum Dasar Kimia
-1. **Lavoisier (Kekekalan Massa)**: Massa zat sebelum dan sesudah reaksi adalah sama.
-2. **Proust (Perbandingan Tetap)**: Perbandingan massa unsur dalam senyawa selalu tetap (Contoh H₂O: H : O = 1 : 8).
-3. **Dalton (Kelipatan Perbandingan)**: Jika 2 unsur membentuk >1 senyawa dan massa salah satu unsur dibuat sama, perbandingan unsur lainnya adalah bilangan bulat sederhana.
-4. **Gay-Lussac (Perbandingan Volume)**: Pada T & P sama, volume gas-gas bereaksi berbanding sebagai bilangan bulat sederhana.
-5. **Avogadro**: Pada T & P sama, gas bervolume sama mengandung jumlah molekul yang sama.
-
-### C. Konsep Mol & Rumus Kunci
-- **1 mol** = **6,02 × 10²³** partikel (Bilangan Avogadro, L).
-- **n = m / Mr** (massa dalam gram).
-- **V (STP, 0°C, 1 atm) = n × 22,4 L**.
-- **Gas Ideal (non-STP)**: **P × V = n × R × T** (R = 0,082 L·atm/mol·K).
-- **Pereaksi Pembatas**: Pereaksi yang habis lebih dahulu (hasil bagi mol / koefisien paling kecil).""",
-        "contoh_harian": """- **Memasak & Resep**: Menentukan pereaksi pembatas mirip dengan membuat kue — jika tepung habis duluan meski gula masih banyak, jumlah kue dibatasi oleh tepung.
-- **Pembakaran Kayu**: Terlihat lebih ringan karena gas CO₂ dan uap air terlepas ke udara bebas; jika ditimbang dalam wadah tertutup, massanya tetap (Lavoisier).""",
-        "contoh_soal": {
-            "soal": "Hitung volume 0,5 mol gas hidrogen (H₂) yang dihasilkan pada keadaan STP (0°C, 1 atm)!",
-            "diketahui": "n = 0,5 mol, keadaan STP (V_m = 22,4 L/mol)",
-            "ditanyakan": "Volume gas (V)?",
-            "rumus": "V = n × 22,4 L",
-            "langkah": "V = 0,5 mol × 22,4 L/mol = 11,2 L.",
-            "jawaban": "11,2 liter."
-        },
-        "rangkuman": "Persamaan reaksi setara mematuhi Hukum Lavoisier. Konsep mol menjadi jembatan penghitung antara massa (g), jumlah partikel (L = 6,02×10²³), dan volume gas (22,4 L di STP)."
-    },
-    {
-        "id": "bab5",
-        "judul": "Bab 5: Larutan Elektrolit & Non-Elektrolit",
-        "kategori": "Fase E (Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "93 - 103",
-        "cp_tujuan": "Membedakan sifat hantaran listrik larutan elektrolit kuat, lemah, dan non-elektrolit serta mengaitkannya dengan jenis ikatan kimia.",
-        "pengantar": "Larutan adalah campuran homogen antara zat terlarut dan pelarut. Salah satu sifat paling penting dari larutan di laboratorium maupun tubuh manusia adalah kemampuannya menghantarkan listrik.",
-        "teori_lengkap": """### A. Mengapa Larutan Elektrolit Menghantarkan Listrik?
-Menurut **Svante Arrhenius**, elektrolit di dalam air terurai menjadi **ion-ion yang bergerak bebas**. Ion-ion inilah yang membawa muatan listrik.
-- **Elektrolit Kuat (α = 1)**: Terionisasi sempurna (lampu terang, banyak gelembung). Contoh: asam kuat (HCl, H₂SO₄, HNO₃), basa kuat (NaOH, KOH, Ba(OH)₂), dan garam mudah larut (NaCl).
-- **Elektrolit Lemah (0 < α < 1)**: Terionisasi sebagian (lampu redup/mati, sedikit gelembung). Contoh: asam lemah (CH₃COOH, HCN, H₂CO₃), basa lemah (NH₄OH).
-- **Non-Elektrolit (α = 0)**: Tidak terionisasi (lampu mati, tidak ada gelembung). Contoh: gula (C₁₂H₂₂O₁₁), urea, alkohol/etanol.
-
-### B. Daya Hantar Berdasarkan Wujud
-| Jenis Senyawa | Padatan | Lelehan | Larutan (dalam Air) |
-| :--- | :--- | :--- | :--- |
-| **Senyawa Ion (NaCl)** | Tidak | **Ya** | **Ya** |
-| **Senyawa Kovalen Polar (HCl)** | Tidak | Tidak | **Ya** |
-| **Non-Elektrolit (Gula)** | Tidak | Tidak | Tidak |""",
-        "contoh_harian": """- **Cairan Tubuh & Oralit**: Tubuh manusia membutuhkan ion Na⁺ dan K⁺ (elektrolit) agar impuls saraf bekerja normal.
-- **Air Aki**: Menggunakan larutan asam sulfat (H₂SO₄), contoh elektrolit kuat.""",
-        "contoh_soal": {
-            "soal": "Mengapa lelehan NaCl dapat menghantarkan listrik, sedangkan padatan NaCl tidak?",
-            "diketahui": "NaCl adalah senyawa ion.",
-            "ditanyakan": "Perbedaan daya hantar wujud padat vs lelehan?",
-            "rumus": "Syarat konduksi listrik: adanya ion bebas bergerak.",
-            "langkah": "Dalam padatan, ion Na⁺ dan Cl⁻ terikat kuat dalam kisi kristal sehingga tidak bebas bergerak. Saat dilelehkan, ikatannya melonggar sehingga ion-ion dapat bergerak bebas.",
-            "jawaban": "Lelehan NaCl memiliki ion-ion yang bergerak bebas, sedangkan pada padatan ionnya diam/terikat."
-        },
-        "rangkuman": "Larutan elektrolit mengandung ion bebas bergerak sehingga menghantarkan listrik. Kekuatan elektrolit dinyatakan dengan derajat disosiasi (α)."
-    },
-    {
-        "id": "bab6",
-        "judul": "Bab 6: Reaksi Reduksi Oksidasi (Redoks)",
-        "kategori": "Fase E (Pendalaman)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "105 - 115",
-        "cp_tujuan": "Membedakan konsep redoks berdasarkan oksigen, elektron, dan biloks; menentukan biloks unsur, oksidator, reduktor, serta tata nama Alfred Stock.",
-        "pengantar": "Perkaratan besi dan perubahan warna daging apel yang dikupas menjadi kecokelatan adalah contoh nyata reaksi oksidasi yang kita temui setiap hari.",
-        "teori_lengkap": """### A. Tiga Konsep Perkembangan Redoks
-1. **Berdasarkan Oksigen**: Oksidasi = mengikat O₂ | Reduksi = melepas O₂.
-2. **Berdasarkan Elektron**: Oksidasi = melepas e⁻ | Reduksi = menerima e⁻.
-3. **Berdasarkan Bilangan Oksidasi (Biloks)**: Oksidasi = **naik** biloks | Reduksi = **turun** biloks.
-
-### B. Istilah Penting
-- **Oksidator**: Zat yang mengalami **reduksi** (menyebabkan zat lain teroksidasi).
-- **Reduktor**: Zat yang mengalami **oksidasi** (menyebabkan zat lain tereduksi).
-- **Autoredoks (Disproporsionasi)**: Satu unsur mengalami oksidasi dan reduksi sekaligus.
-
-### C. Aturan Penentuan Biloks Utama
-- Unsur bebas (Na, Fe, O₂, H₂, S₈) = **0**.
-- Ion monoatom = muatan ionnya (misal Na⁺ = +1, S²⁻ = -2).
-- Golongan IA = +1, IIA = +2, F = -1.
-- Hidrogen (H) = **+1** (kecuali hidrida logam seperti NaH = -1).
-- Oksigen (O) = **-2** (kecuali peroksida H₂O₂ = -1, OF₂ = +2).
-- Total biloks senyawa netral = **0**; ion poliatom = muatan ion.
-
-### D. Tata Nama Sistem Stock (Alfred Stock)
-Biloks unsur yang memiliki lebih dari 1 biloks ditulis dengan **angka Romawi** tanpa spasi. Contoh: FeO = besi(II) oksida, PCl₅ = fosfor(V) klorida.""",
-        "contoh_harian": """- **Apel Kecokelatan**: Oksidasi enzimatis saat daging buah terpapar oksigen udara.
-- **Perkaratan Besi (Fe₂O₃)**: Reaksi oksidasi logam besi oleh oksigen dan air.""",
-        "contoh_soal": {
-            "soal": "Tentukan bilangan oksidasi atom Cl dalam senyawa HClO₄!",
-            "diketahui": "HClO₄ netral, biloks H = +1, biloks O = -2",
-            "ditanyakan": "Biloks Cl?",
-            "rumus": "Σ biloks = 0 → biloks H + biloks Cl + 4(biloks O) = 0",
-            "langkah": "(+1) + Cl + 4(-2) = 0 → 1 + Cl - 8 = 0 → Cl - 7 = 0 → Cl = +7.",
-            "jawaban": "+7"
-        },
-        "rangkuman": "Oksidasi adalah kenaikan biloks/pelepasan elektron; reduksi adalah penurunan biloks/penerimaan elektron. Keduanya selalu terjadi bersamaan dalam reaksi redoks."
-    },
-    {
-        "id": "bab7",
-        "judul": "Bab 7: Hidrokarbon & Minyak Bumi",
-        "kategori": "Fase E (Pengayaan & Kontekstual)",
-        "sumber_id": "src_bse_2009",
-        "halaman_buku": "117 - 152",
-        "cp_tujuan": "Mendeskripsikan kekhasan atom karbon, posisi atom C (1°–4°), tata nama & isomer alkana/alkena/alkuna, fraksi minyak bumi, bilangan oktan, dan dampak pembakaran bahan bakar.",
-        "pengantar": "Sejak Friedrich Wöhler mensintesis urea dari amonium sianat pada 1828, kimia karbon berkembang pesat. Dari plastik hingga bahan bakar kendaraan, semuanya berasal dari senyawa hidrokarbon.",
-        "teori_lengkap": """### A. Kekhasan Atom Karbon (₆C)
-- Memiliki 4 elektron valensi sehingga mampu membentuk **4 ikatan kovalen kuat** dan membentuk rantai karbon (terbuka/alifatik & tertutup/siklik).
-- **Posisi Atom C**: Primer (1°, mengikat 1 C), Sekunder (2°, mengikat 2 C), Tersier (3°, mengikat 3 C), Kuartener (4°, mengikat 4 C).
-
-### B. Alkana, Alkena, dan Alkuna
-| Golongan | Ikatan | Rumus Umum | Sifat |
-| :--- | :--- | :--- | :--- |
-| **Alkana** | Tunggal (C–C) | **CₙH₂ₙ₊₂** | Jenuh (parafin) |
-| **Alkena** | Rangkap 2 (C=C) | **CₙH₂ₙ** | Tak jenuh |
-| **Alkuna** | Rangkap 3 (C≡C) | **CₙH₂ₙ₋₂** | Tak jenuh |
-
-### C. Minyak Bumi & Bilangan Oktan
-- Dipisahkan melalui **distilasi bertingkat** berdasarkan perbedaan titik didih: Gas (C₁–C₄) → Bensin (C₅–C₁₀) → Nafta → Kerosin (C₁₁–C₁₄) → Solar (C₁₅–C₁₇) → Pelumas → Lilin → Bitumen/Aspal.
-- **Bilangan Oktan**: Mengukur kemampuan bensin mengatasi ketukan (*knocking*). n-heptana = **0**, isooktana = **100**.
-- **Dampak Pembakaran**: TEL (mengandung timbal/Pb beracun), pembakaran tidak sempurna menghasilkan gas **CO** (mengikat hemoglobin 200× lebih kuat dari O₂), dan gas **SO₂** penyebab hujan asam.""",
-        "contoh_harian": """- **Gas LPG & Karbit**: Propana/butana (alkana) digunakan untuk memasak, sedangkan etuna/asetilena (alkuna) dipakai untuk mengelas logam dan mematangkan buah.
-- **Bensin & Lingkungan**: Penggunaan bensin bebas timbal (tanpa TEL) mencegah pencemaran logam berat Pb.""",
-        "contoh_soal": {
-            "soal": "Jika suatu bensin memiliki komposisi 65% isooktana dan 35% n-heptana, berapakah bilangan oktannya?",
-            "diketahui": "Isooktana = 65% (nilai 100), n-heptana = 35% (nilai 0)",
-            "ditanyakan": "Bilangan oktan?",
-            "rumus": "Bilangan oktan = % isooktana",
-            "langkah": "Karena n-heptana bernilai 0 dan isooktana bernilai 100, maka bilangan oktan = (65% × 100) + (35% × 0) = 65.",
-            "jawaban": "65"
-        },
-        "rangkuman": "Hidrokarbon hanya tersusun atas C dan H. Minyak bumi dipisahkan dengan distilasi bertingkat; pembakaran tidak sempurna menghasilkan CO yang beracun dan CO₂ pemicu efek rumah kaca."
-    },
-    {
-        "id": "bab_green",
-        "judul": "Modul Khusus: Kimia Hijau & Keselamatan Lab",
-        "kategori": "Fase E (Inti Kurikulum Merdeka)",
-        "sumber_id": "src_kurmer_cp",
-        "halaman_buku": "Suplemen CP",
-        "cp_tujuan": "Memahami prinsip Kimia Hijau (Green Chemistry), keselamatan kerja laboratorium, dan metode ilmiah dalam mendukung pembangunan berkelanjutan.",
-        "pengantar": "Sebagai materi utama dalam Kurikulum Merdeka Fase E (pelengkap buku BSE 2009), Kimia Hijau mengajak kita merancang produk dan proses kimia yang ramah lingkungan dan aman bagi kesehatan.",
-        "teori_lengkap": """### A. Keselamatan Kerja Laboratorium
-- Gunakan alat pelindung diri (APD): jas lab, kacamata pelindung (*goggles*), sarung tangan, dan sepatu tertutup.
-- Kenali simbol bahaya bahan kimia: *Flammable* (mudah terbakar), *Corrosive* (korosif), *Toxic* (beracun), *Oxidizing* (pengoksidasi).
-- Saat mengencerkan asam pekat: **tuangkan asam ke dalam air**, bukan air ke dalam asam!
-
-### B. Prinsip Utama Kimia Hijau (Green Chemistry)
-1. **Mencegah limbah** lebih baik daripada mengolah limbah.
-2. **Ekonomi atom**: memaksimalkan bahan awal menjadi produk.
-3. **Sintesis bahan kimia yang tidak berbahaya** dan penggunaan pelarut aman.
-4. **Efisiensi energi** (reaksi pada suhu/tekanan ruang bila memungkinkan).
-5. **Penggunaan bahan baku terbarukan** (misal bioetanol).
-6. **Produk mudah terurai (*biodegradable*)** di lingkungan.""",
-        "contoh_harian": """- **Penggantian TEL dengan MTBE/Etanol**: Mengurangi emisi logam berat timbal.
-- **Kantong Plastik Biodegradable**: Terbuat dari pati singkong agar mudah terurai mikroorganisme.""",
-        "contoh_soal": {
-            "soal": "Mengapa penggunaan katalis mendukung prinsip Kimia Hijau?",
-            "diketahui": "Katalis mempercepat reaksi dan menurunkan energi aktivasi.",
-            "ditanyakan": "Kaitan katalis dengan Kimia Hijau?",
-            "rumus": "Prinsip efisiensi energi & pengurangan limbah.",
-            "langkah": "Katalis memungkinkan reaksi berlangsung lebih cepat pada suhu lebih rendah (hemat energi) dan dapat digunakan berulang kali sehingga mengurangi limbah.",
-            "jawaban": "Menghemat energi dan meminimalkan limbah reaksi."
-        },
-        "rangkuman": "Kimia Hijau berfokus pada pencegahan polusi dari sumbernya, sejalan dengan penggunaan laboratorium yang aman dan bertanggung jawab."
-    }
-]
-
-DEFAULT_QUESTIONS = [
-    # BAB 1
-    {"bab": "bab1", "level": "Level 1", "tanya": "Inti atom terdiri atas ....", "opsi": ["proton", "neutron", "elektron", "proton dan neutron", "neutron dan elektron"], "jawab": "proton dan neutron", "bahas": "Inti atom (nukleon) tersusun atas proton yang bermuatan positif dan neutron yang tidak bermuatan (netral)."},
-    {"bab": "bab1", "level": "Level 1", "tanya": "Model atom 'roti kismis' dikemukakan oleh ....", "opsi": ["Dalton", "Thomson", "Rutherford", "Bohr", "Chadwick"], "jawab": "Thomson", "bahas": "J.J. Thomson (1897) mengusulkan model bola pejal bermuatan positif yang di dalamnya tersebar elektron seperti kismis pada roti."},
-    {"bab": "bab1", "level": "Level 2", "tanya": "Atom yang mempunyai jumlah neutron di dalam inti sama disebut ....", "opsi": ["Isotop", "Isobar", "Isoton", "Isodiaphere", "Isomer"], "jawab": "Isoton", "bahas": "Isoton adalah atom dari unsur berbeda yang memiliki jumlah neutron (A - Z) sama."},
-    {"bab": "bab1", "level": "Level 2", "tanya": "Muatan satu partikel elektron sebesar 1,6 × 10⁻¹⁹ coulomb ditemukan oleh ....", "opsi": ["Thomson", "Goldstein", "Millikan", "Chadwick", "Rutherford"], "jawab": "Millikan", "bahas": "Robert Millikan (1909) berhasil menentukan muatan 1 elektron melalui percobaan tetes minyak."},
-    {"bab": "bab1", "level": "Level 3", "tanya": "Salah satu isotop rubidium mempunyai nomor atom 37 dan nomor massa 85. Atom tersebut mengandung ....", "opsi": ["48 p, 37 n, 48 e", "37 p, 37 n, 48 e", "37 p, 48 n, 37 e", "37 p, 85 n, 37 e", "48 p, 37 e, 37 n"], "jawab": "37 p, 48 n, 37 e", "bahas": "p = Z = 37; n = A - Z = 85 - 37 = 48; karena netral maka e = p = 37."},
-    {"bab": "bab1", "level": "Level 3", "tanya": "Susunan elektron pada kulit K, L, M, N untuk kalsium (Z = 20) adalah ....", "opsi": ["2, 8, 10, 0", "2, 8, 9, 1", "2, 8, 8, 2", "2, 0, 6, 2", "2, 8, 20"], "jawab": "2, 8, 8, 2", "bahas": "Maksimum elektron kulit terluar adalah 8, sehingga 20 elektron disusun: K=2, L=8, M=8, N=2."},
-    {"bab": "bab1", "level": "Level 4", "tanya": "Diketahui nomor atom S = 16. Jumlah elektron pada ion S²⁻ adalah ....", "opsi": ["14", "15", "16", "17", "18"], "jawab": "18", "bahas": "Ion bermuatan -2 berarti menerima 2 elektron tambahan: e = 16 + 2 = 18."},
-    {"bab": "bab1", "level": "Level 5", "tanya": "Kelemahan mendasar model atom Rutherford adalah ....", "opsi": ["atom identik", "belum tahu inti positif", "belum tahu proton positif", "tidak dapat menjelaskan alasan elektron tidak jatuh ke inti", "atom adalah bola pejal"], "jawab": "tidak dapat menjelaskan alasan elektron tidak jatuh ke inti", "bahas": "Menurut teori Maxwell, muatan bergerak melingkar akan memancarkan energi sehingga elektron seharusnya kehilangan energi dan jatuh ke inti."},
-    # BAB 2
-    {"bab": "bab2", "level": "Level 1", "tanya": "Unsur yang berselisih 1 oktaf menunjukkan persamaan sifat. Pernyataan ini ditemukan oleh ....", "opsi": ["J.W. Dobereiner", "A.R. Newlands", "D.I. Mendeleev", "Lothar Meyer", "Roentgen"], "jawab": "A.R. Newlands", "bahas": "Hukum Oktaf Newlands (1864) menyatakan unsur ke-1 mirip dengan unsur ke-8 berdasarkan kenaikan massa atom."},
-    {"bab": "bab2", "level": "Level 2", "tanya": "Unsur yang TIDAK termasuk golongan gas mulia adalah ....", "opsi": ["He", "Ne", "Se", "Kr", "Rn"], "jawab": "Se", "bahas": "Se (Selenium) terletak pada golongan VIA (Oksigen), bukan VIIIA (Gas Mulia)."},
-    {"bab": "bab2", "level": "Level 3", "tanya": "Unsur yang terletak pada golongan VIIA dan periode 3 mempunyai nomor atom ....", "opsi": ["17", "27", "37", "21", "32"], "jawab": "17", "bahas": "Periode 3 = 3 kulit, golongan VIIA = e⁻ valensi 7 → konfigurasi 2, 8, 7 → Z = 17 (Cl)."},
-    {"bab": "bab2", "level": "Level 4", "tanya": "Pernyataan yang SALAH mengenai sifat periodik unsur dalam satu golongan dari atas ke bawah adalah ....", "opsi": ["jari-jari atom semakin kecil", "energi ionisasi semakin kecil", "afinitas elektron semakin kecil", "keelektronegatifan semakin kecil", "sifat logam bertambah besar"], "jawab": "jari-jari atom semakin kecil", "bahas": "Dalam satu golongan dari atas ke bawah jumlah kulit bertambah sehingga jari-jari atom semakin BESAR."},
-    {"bab": "bab2", "level": "Level 5", "tanya": "Urutan kenaikan keelektronegatifan yang benar untuk unsur halogen adalah ....", "opsi": ["F, Cl, Br", "F, Br, Cl", "Br, Cl, F", "Br, F, Cl", "Cl, Br, F"], "jawab": "Br, Cl, F", "bahas": "Keelektronegatifan dari atas ke bawah menurun (F paling elektronegatif), jadi urutannya Br < Cl < F."},
-    # BAB 3
-    {"bab": "bab3", "level": "Level 1", "tanya": "Berikut ini yang merupakan konfigurasi elektron gas mulia yang stabil adalah ....", "opsi": ["2, 2", "2, 8, 8", "2, 8, 8, 2", "2, 8, 6", "2, 8, 8, 4"], "jawab": "2, 8, 8", "bahas": "Konfigurasi 2, 8, 8 (Argon, Z=18) memenuhi kaidah oktet dengan 8 elektron valensi."},
-    {"bab": "bab3", "level": "Level 2", "tanya": "Atom Mg (Z = 12) mencapai kestabilan dengan membentuk ion bermuatan ....", "opsi": ["-2", "-1", "0", "+1", "+2"], "jawab": "+2", "bahas": "₁₂Mg: 2, 8, 2. Agar stabil (oktet), ia melepas 2 elektron membentuk ion Mg²⁺."},
-    {"bab": "bab3", "level": "Level 3", "tanya": "Pada molekul N₂, jumlah pasangan elektron yang digunakan bersama adalah ....", "opsi": ["1", "2", "3", "4", "5"], "jawab": "3", "bahas": "Nitrogen memiliki 5 elektron valensi, butuh 3 elektron lagi untuk oktet sehingga membentuk ikatan rangkap tiga (N≡N)."},
-    {"bab": "bab3", "level": "Level 4", "tanya": "Pasangan senyawa berikut yang keduanya merupakan senyawa ion adalah ....", "opsi": ["KCl dan HCl", "H₂O dan KI", "SO₂ dan HCl", "CH₄ dan NH₃", "NaCl dan KBr"], "jawab": "NaCl dan KBr", "bahas": "Na, K adalah logam (gol IA), sedangkan Cl, Br adalah nonlogam (gol VIIA) → ikatan ion."},
-    {"bab": "bab3", "level": "Level 5", "tanya": "Ikatan kovalen koordinasi terdapat pada spesi ....", "opsi": ["H₂O", "NH₄⁺", "CH₄", "HF", "C₂H₄"], "jawab": "NH₄⁺", "bahas": "Dalam ion amonium (NH₄⁺), satu pasangan elektron bebas dari N dipakai bersama dengan ion H⁺."},
-    # BAB 4
-    {"bab": "bab4", "level": "Level 1", "tanya": "Hukum Kekekalan Massa ('Massa zat sebelum dan sesudah reaksi selalu tetap') dikemukakan oleh ....", "opsi": ["Proust", "Dalton", "Lavoisier", "Gay-Lussac", "Avogadro"], "jawab": "Lavoisier", "bahas": "Antoine Laurent Lavoisier merumuskan Hukum Kekekalan Massa melalui percobaan pemanasan merkuri tertutup."},
-    {"bab": "bab4", "level": "Level 2", "tanya": "Nama yang benar untuk senyawa Cu₂S adalah ....", "opsi": ["tembaga(II) sulfida", "tembaga(I) sulfida", "dikuprum monosulfida", "tembaga(II) sulfat", "tembaga sulfat"], "jawab": "tembaga(I) sulfida", "bahas": "Muatan S = -2, maka 2 atom Cu harus bermuatan total +2 → tiap Cu = +1 → tembaga(I) sulfida."},
-    {"bab": "bab4", "level": "Level 3", "tanya": "Perbandingan massa H : O dalam air adalah 1 : 8. Jika 15 g hidrogen habis bereaksi, massa air yang dihasilkan adalah ....", "opsi": ["115 g", "125 g", "135 g", "235 g", "335 g"], "jawab": "135 g", "bahas": "m(O) = 8 × 15 = 120 g. Sesuai Lavoisier, m(air) = 15 + 120 = 135 gram."},
-    {"bab": "bab4", "level": "Level 4", "tanya": "Sebanyak 0,5 mol Mg bereaksi habis dengan HCl berlebih menghasilkan H₂. Volume gas H₂ pada STP adalah ....", "opsi": ["1,12 L", "2,24 L", "15,60 L", "11,20 L", "22,40 L"], "jawab": "11,20 L", "bahas": "Koefisien Mg : H₂ = 1 : 1 → n(H₂) = 0,5 mol → V = 0,5 × 22,4 = 11,2 L."},
-    # BAB 5
-    {"bab": "bab5", "level": "Level 1", "tanya": "Bahan-bahan berikut tergolong larutan non-elektrolit, KECUALI ....", "opsi": ["alkohol", "air gula", "spirtus", "larutan urea", "air garam"], "jawab": "air garam", "bahas": "Air garam (NaCl) terurai menjadi ion Na⁺ dan Cl⁻ sehingga bersifat elektrolit kuat."},
-    {"bab": "bab5", "level": "Level 2", "tanya": "Zat yang dalam lelehannya TIDAK dapat menghantarkan listrik adalah ....", "opsi": ["NaCl", "C₁₂H₂₂O₁₁", "CaCl₂", "KI", "Al₂(SO₄)₃"], "jawab": "C₁₂H₂₂O₁₁", "bahas": "Sukrosa/gula (C₁₂H₂₂O₁₁) adalah senyawa kovalen non-elektrolit yang tidak menghasilkan ion bebas."},
-    {"bab": "bab5", "level": "Level 3", "tanya": "Larutan elektrolit dapat menghantarkan listrik apabila mengandung ....", "opsi": ["elektron bebas", "air konduktor", "air terionisasi", "logam penghantar", "ion-ion yang bergerak bebas"], "jawab": "ion-ion yang bergerak bebas", "bahas": "Menurut teori Arrhenius, daya hantar listrik larutan berasal dari pergerakan ion positif dan negatif."},
-    # BAB 6
-    {"bab": "bab6", "level": "Level 1", "tanya": "Bilangan oksidasi klor dalam senyawa HClO₄ adalah ....", "opsi": ["-1", "+1", "+3", "+5", "+7"], "jawab": "+7", "bahas": "(+1) + Cl + 4(-2) = 0 → Cl = +7."},
-    {"bab": "bab6", "level": "Level 2", "tanya": "Bilangan oksidasi hidrogen = -1 terdapat pada senyawa ....", "opsi": ["NH₃", "NaH", "PH₃", "HNO₃", "H₂O"], "jawab": "NaH", "bahas": "Dalam hidrida logam (logam IA/IIA), H memiliki biloks -1."},
-    {"bab": "bab6", "level": "Level 3", "tanya": "Pada reaksi Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g), spesi yang bertindak sebagai oksidator adalah ....", "opsi": ["logam Mg", "asam klorida (HCl)", "MgCl₂", "Mg(I) klorida", "gas H₂"], "jawab": "asam klorida (HCl)", "bahas": "Biloks H turun dari +1 (di HCl) menjadi 0 (di H₂), sehingga HCl mengalami reduksi dan bertindak sebagai oksidator."},
-    # BAB 7
-    {"bab": "bab7", "level": "Level 1", "tanya": "Rumus umum golongan alkuna adalah ....", "opsi": ["CₙH₂ₙ", "CₙH₂ₙ₊₂", "CₙH₂ₙ₋₂", "CₙHₙ", "CₙHₙ₋₁"], "jawab": "CₙH₂ₙ₋₂", "bahas": "Alkuna memiliki minimal 1 ikatan rangkap tiga dengan rumus umum CₙH₂ₙ₋₂."},
-    {"bab": "bab7", "level": "Level 2", "tanya": "Proses pemisahan minyak mentah menjadi fraksi bahan bakar dilakukan dengan cara ....", "opsi": ["sublimasi", "kromatografi", "ekstraksi", "distilasi fraksionasi", "filtrasi"], "jawab": "distilasi fraksionasi", "bahas": "Distilasi bertingkat (fraksionasi) memisahkan fraksi minyak bumi berdasarkan perbedaan titik didih."},
-    {"bab": "bab7", "level": "Level 3", "tanya": "Gas beracun hasil pembakaran tidak sempurna minyak bumi yang mengikat hemoglobin adalah ....", "opsi": ["NO₂", "CO₂", "CO", "SO₂", "CH₄"], "jawab": "CO", "bahas": "Gas karbon monoksida (CO) memiliki daya ikat terhadap hemoglobin 200 kali lebih kuat dibandingkan oksigen."},
-    {"bab": "bab7", "level": "Level 4", "tanya": "Jika bensin berkadar 35% n-heptana dan 65% isooktana, bilangan oktannya adalah ....", "opsi": ["30", "35", "65", "75", "80"], "jawab": "65", "bahas": "Bilangan oktan = persentase volume isooktana = 65."}
-]
-
-DEFAULT_DB = {
-    "student": {
-        "name": "Siswa Kelas X",
-        "xp": 150,
-        "level": 2,
-        "stars": 6,
-        "badges": ["🧪 Penjelajah Awal"],
-        "completed_chapters": [],
-        "quiz_history": [],
-        "tutor_notes": ["Mulai dari Bab 1 (Struktur Atom) dan kerjakan simulasi Atom Builder."]
-    },
-    "sources": DEFAULT_SOURCES,
-    "chapters": DEFAULT_CHAPTERS,
-    "questions": DEFAULT_QUESTIONS
-}
-
-def load_db():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return DEFAULT_DB.copy()
-    return DEFAULT_DB.copy()
-
-def save_db(db):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(db, f, ensure_ascii=False, indent=2)
-
-if "db" not in st.session_state:
-    st.session_state.db = load_db()
-
-db = st.session_state.db
-
-def add_xp(amount, reason=""):
-    db["student"]["xp"] += amount
-    db["student"]["level"] = 1 + (db["student"]["xp"] // 150)
-    db["student"]["stars"] = db["student"]["xp"] // 25
-    if db["student"]["xp"] >= 300 and "🏅 Ahli Atom" not in db["student"]["badges"]:
-        db["student"]["badges"].append("🏅 Ahli Atom")
-    if db["student"]["xp"] >= 600 and "🚀 Master Stoikiometri" not in db["student"]["badges"]:
-        db["student"]["badges"].append("🚀 Master Stoikiometri")
-    save_db(db)
-
-# Data unsur periodik untuk simulasi & game
-ELEMENTS = [
-    {"Z": 1, "sym": "H", "name": "Hidrogen", "mass": 1.008, "group": "IA", "period": 1, "cat": "Nonlogam", "conf": "1"},
-    {"Z": 2, "sym": "He", "name": "Helium", "mass": 4.003, "group": "VIIIA", "period": 1, "cat": "Gas Mulia", "conf": "2"},
-    {"Z": 3, "sym": "Li", "name": "Litium", "mass": 6.94, "group": "IA", "period": 2, "cat": "Logam Alkali", "conf": "2, 1"},
-    {"Z": 4, "sym": "Be", "name": "Berilium", "mass": 9.012, "group": "IIA", "period": 2, "cat": "Alkali Tanah", "conf": "2, 2"},
-    {"Z": 5, "sym": "B", "name": "Boron", "mass": 10.81, "group": "IIIA", "period": 2, "cat": "Metaloid", "conf": "2, 3"},
-    {"Z": 6, "sym": "C", "name": "Karbon", "mass": 12.011, "group": "IVA", "period": 2, "cat": "Nonlogam", "conf": "2, 4"},
-    {"Z": 7, "sym": "N", "name": "Nitrogen", "mass": 14.007, "group": "VA", "period": 2, "cat": "Nonlogam", "conf": "2, 5"},
-    {"Z": 8, "sym": "O", "name": "Oksigen", "mass": 15.999, "group": "VIA", "period": 2, "cat": "Nonlogam", "conf": "2, 6"},
-    {"Z": 9, "sym": "F", "name": "Fluorin", "mass": 18.998, "group": "VIIA", "period": 2, "cat": "Halogen", "conf": "2, 7"},
-    {"Z": 10, "sym": "Ne", "name": "Neon", "mass": 20.18, "group": "VIIIA", "period": 2, "cat": "Gas Mulia", "conf": "2, 8"},
-    {"Z": 11, "sym": "Na", "name": "Natrium", "mass": 22.99, "group": "IA", "period": 3, "cat": "Logam Alkali", "conf": "2, 8, 1"},
-    {"Z": 12, "sym": "Mg", "name": "Magnesium", "mass": 24.305, "group": "IIA", "period": 3, "cat": "Alkali Tanah", "conf": "2, 8, 2"},
-    {"Z": 13, "sym": "Al", "name": "Aluminium", "mass": 26.982, "group": "IIIA", "period": 3, "cat": "Logam", "conf": "2, 8, 3"},
-    {"Z": 14, "sym": "Si", "name": "Silikon", "mass": 28.085, "group": "IVA", "period": 3, "cat": "Metaloid", "conf": "2, 8, 4"},
-    {"Z": 15, "sym": "P", "name": "Fosforus", "mass": 30.974, "group": "VA", "period": 3, "cat": "Nonlogam", "conf": "2, 8, 5"},
-    {"Z": 16, "sym": "S", "name": "Belerang", "mass": 32.06, "group": "VIA", "period": 3, "cat": "Nonlogam", "conf": "2, 8, 6"},
-    {"Z": 17, "sym": "Cl", "name": "Klorin", "mass": 35.45, "group": "VIIA", "period": 3, "cat": "Halogen", "conf": "2, 8, 7"},
-    {"Z": 18, "sym": "Ar", "name": "Argon", "mass": 39.948, "group": "VIIIA", "period": 3, "cat": "Gas Mulia", "conf": "2, 8, 8"},
-    {"Z": 19, "sym": "K", "name": "Kalium", "mass": 39.098, "group": "IA", "period": 4, "cat": "Logam Alkali", "conf": "2, 8, 8, 1"},
-    {"Z": 20, "sym": "Ca", "name": "Kalsium", "mass": 40.078, "group": "IIA", "period": 4, "cat": "Alkali Tanah", "conf": "2, 8, 8, 2"},
-]
-
-# ==========================================
-# NAVIGASI SIDEBAR
-# ==========================================
-with st.sidebar:
-    st.markdown("## 🧪 **SIPA STUDY**")
-    st.caption("Study Smart, Play More, Understand Better.")
-    st.divider()
-    
-    menu = st.radio(
-        "Menu Navigasi",
-        [
-            "🏠 Beranda & Dashboard Siswa",
-            "📚 Materi Pembelajaran",
-            "🔬 Simulasi & Visualisasi",
-            "🎮 Game Edukasi Hybrid",
-            "📝 Latihan & Evaluasi",
-            "👨‍🏫 Dashboard Tutor",
-            "📂 Sumber & Backup (CMS)"
-        ]
-    )
-    
-    st.divider()
-    st.markdown(f"**👤 {db['student']['name']}**")
-    col_a, col_b = st.columns(2)
-    col_a.metric("Level", db["student"]["level"])
-    col_b.metric("XP", db["student"]["xp"])
-    st.progress(min((db["student"]["xp"] % 150) / 150.0, 1.0), text="Menuju Level Berikutnya")
-    st.caption(f"⭐ {db['student']['stars']} Bintang | 📚 {len(db['chapters'])} Modul")
-
-# ==========================================
-# 1. BERANDA & DASHBOARD SISWA
-# ==========================================
-if menu == "🏠 Beranda & Dashboard Siswa":
-    st.markdown("""
-    <div class="main-header">
-        <h1>🧪 SIPA STUDY — Kimia SMA Kelas X</h1>
-        <p>Study Smart, Play More, Understand Better. Platform Pembelajaran Interaktif & Game Edukasi Kurikulum Merdeka (Fase E).</p>
+      <!-- Stats -->
+      <div class="flex items-center gap-2">
+        <div class="bg-emerald-500/15 border border-emerald-400/40 rounded-full px-2.5 py-1 text-xs font-bold text-emerald-300">⚡ <span id="stat-xp">0</span> XP</div>
+        <div class="bg-amber-500/15 border border-amber-400/40 rounded-full px-2.5 py-1 text-xs font-bold text-amber-300">🪙 <span id="stat-coins">0</span></div>
+        <button id="btn-sound" onclick="toggleSound()" class="btn-arcade bg-slate-800 border border-slate-600 w-8 h-8 rounded-xl flex items-center justify-center text-sm" title="Mute / Unmute">🔊</button>
+      </div>
     </div>
-    """, unsafe_allow_html=True)
+  </header>
 
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown(f'<div class="metric-card"><div class="metric-val">{db["student"]["xp"]}</div><div class="metric-label">Total XP</div></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown(f'<div class="metric-card"><div class="metric-val">Lv. {db["student"]["level"]}</div><div class="metric-label">Level Belajar</div></div>', unsafe_allow_html=True)
-    with c3:
-        st.markdown(f'<div class="metric-card"><div class="metric-val">{len(db["student"]["completed_chapters"])}/{len(db["chapters"])}</div><div class="metric-label">Bab Tuntas</div></div>', unsafe_allow_html=True)
-    with c4:
-        st.markdown(f'<div class="metric-card"><div class="metric-val">{len(db["questions"])}</div><div class="metric-label">Bank Soal</div></div>', unsafe_allow_html=True)
+  <main class="relative z-10 max-w-7xl mx-auto px-3 sm:px-6 py-5 pb-16">
 
-    st.write("")
-    col_left, col_right = st.columns([1.4, 1])
+    <!-- ==================== 1. LOBBY GAME ==================== -->
+    <section id="view-lobby" class="space-y-6">
+      <div class="text-center py-2">
+        <span class="inline-block bg-sky-500/15 border border-sky-400/40 text-sky-300 text-xs font-bold px-3 py-1 rounded-full mb-2">
+          BANK DATA DINAMIS • <span id="lobby-count-mat">0</span> MATERI • <span id="lobby-count-q">0</span> SOAL
+        </span>
+        <h2 class="text-2xl sm:text-4xl font-bold text-white">
+          Pilih <span class="text-transparent bg-clip-text bg-gradient-to-r from-sky-400 via-emerald-400 to-amber-400">Petualangan Kimia</span> Kamu!
+        </h2>
+        <p class="text-slate-300 text-xs sm:text-sm max-w-2xl mx-auto mt-1.5">
+          Semua game otomatis mengambil soal, pasangan, dan penjelasan terbaru dari <b>Panel Kelola Materi</b>!
+        </p>
+      </div>
 
-    with col_left:
-        st.subheader("📈 Grafik Perkembangan Nilai Kuis")
-        if db["student"]["quiz_history"]:
-            df_hist = pd.DataFrame(db["student"]["quiz_history"])
-            fig = px.line(
-                df_hist, x="tanggal", y="skor", color="bab",
-                markers=True, title="Riwayat Skor Evaluasi per Sesi",
-                color_discrete_sequence=px.colors.qualitative.Prism
-            )
-            fig.update_layout(yaxis_range=[0, 105], height=320, margin=dict(l=10, r=10, t=40, b=10))
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.info("Belum ada riwayat evaluasi. Kerjakan kuis di menu **Latihan & Evaluasi** untuk melihat grafik perkembangan nilai!")
+      <!-- Global Chapter Filter -->
+      <div class="max-w-md mx-auto bg-slate-900/70 border border-slate-700 rounded-2xl p-2.5 flex items-center gap-2">
+        <span class="text-xs font-bold text-slate-300 pl-2 whitespace-nowrap">Filter Materi:</span>
+        <select id="global-filter" onchange="onFilterChange(this.value)" class="w-full bg-slate-800 border border-slate-600 text-white text-xs sm:text-sm font-semibold rounded-xl px-3 py-1.5 outline-none focus:border-sky-400"></select>
+      </div>
 
-        st.subheader("🗺️ Status Penguasaan Materi")
-        for ch in db["chapters"]:
-            done = ch["id"] in db["student"]["completed_chapters"]
-            status_txt = "✅ Tuntas" if done else "⏳ Belum Tuntas"
-            st.markdown(f"""
-            <div class="chapter-card">
-                <span class="badge-kurmer">{ch['kategori']}</span>
-                <strong>{ch['judul']}</strong> — <span style="float:right; font-weight:600; color:{'#16a34a' if done else '#d97706'}">{status_txt}</span>
-                <p style="font-size:0.85rem; color:#475569; margin:0.35rem 0 0 0;">{ch['cp_tujuan']}</p>
+      <!-- 5 Distinct Game Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div class="game-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer" onclick="openGame('dash')">
+          <div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-2xl shadow-lg">🏃</div>
+              <span class="bg-sky-500/20 text-sky-300 text-[10px] font-bold px-2.5 py-1 rounded-full">GATE RUNNER</span>
             </div>
-            """, unsafe_allow_html=True)
+            <h3 class="text-xl font-bold text-white mb-1">Chem Dash: Gate Runner</h3>
+            <p class="text-slate-300 text-xs sm:text-sm mb-4">Karakter berlari dan <b>berhenti di gerbang terkunci</b>—hanya bisa lanjut jika soal kimia dijawab benar!</p>
+          </div>
+          <button class="btn-arcade w-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold py-2.5 rounded-2xl text-sm">▶ Mainkan Dash</button>
+        </div>
 
-    with col_right:
-        st.subheader("🏅 Badge Penghargaan")
-        for b in db["student"]["badges"]:
-            st.success(b)
-        
-        st.subheader("📝 Catatan dari Tutor")
-        for note in db["student"]["tutor_notes"]:
-            st.info(f"💬 {note}")
-
-        st.subheader("👤 Ubah Nama Siswa")
-        new_name = st.text_input("Nama Lengkap", value=db["student"]["name"])
-        if st.button("Simpan Profil"):
-            db["student"]["name"] = new_name
-            save_db(db)
-            st.success("Nama siswa berhasil diperbarui!")
-            st.rerun()
-
-# ==========================================
-# 2. MATERI PEMBELAJARAN
-# ==========================================
-elif menu == "📚 Materi Pembelajaran":
-    st.markdown("## 📚 Materi Pembelajaran Kimia Kelas X")
-    st.caption("Bersumber dari buku *Memahami Kimia Kelas X* (Irvan Permana, 2009) & Suplemen CP Fase E Kurikulum Merdeka.")
-
-    ch_titles = [c["judul"] for c in db["chapters"]]
-    selected_title = st.selectbox("Pilih Bab / Modul:", ch_titles)
-    ch = next(c for c in db["chapters"] if c["judul"] == selected_title)
-    src = next((s for s in db["sources"] if s["id"] == ch["sumber_id"]), {"title": "Sumber Kustom", "author": "-", "year": "-"})
-
-    st.markdown(f"""
-    <span class="badge-kurmer">{ch['kategori']}</span>
-    <span class="badge-source">📖 Sumber: {src['title']} ({src['author']}, {src['year']}) • Hlm. {ch['halaman_buku']}</span>
-    """, unsafe_allow_html=True)
-    st.write("")
-
-    t1, t2, t3, t4, t5 = st.tabs(["1. Pengantar", "2. Teori Lengkap", "3. Kehidupan Sehari-hari", "4. Contoh Soal", "5. Rangkuman"])
-    with t1:
-        st.markdown(f"### 🎯 Tujuan Pembelajaran\n{ch['cp_tujuan']}")
-        st.markdown(f"### 💡 Gambaran Umum\n{ch['pengantar']}")
-    with t2:
-        st.markdown(ch["teori_lengkap"])
-    with t3:
-        st.markdown(ch["contoh_harian"])
-    with t4:
-        cs = ch["contoh_soal"]
-        st.markdown(f"**Soal:** {cs['soal']}")
-        with st.expander("Lihat Langkah Penyelesaian & Jawaban", expanded=True):
-            st.write(f"**Diketahui:** {cs['diketahui']}")
-            st.write(f"**Ditanyakan:** {cs['ditanyakan']}")
-            st.write(f"**Rumus / Prinsip:** {cs['rumus']}")
-            st.info(f"**Langkah:**\n{cs['langkah']}")
-            st.success(f"**Jawaban:** {cs['jawaban']}")
-    with t5:
-        st.markdown(ch["rangkuman"])
-
-    st.divider()
-    if ch["id"] not in db["student"]["completed_chapters"]:
-        if st.button("✅ Tandai Bab Ini Sudah Dipelajari (+30 XP)", type="primary"):
-            db["student"]["completed_chapters"].append(ch["id"])
-            add_xp(30, f"Menyelesaikan {ch['judul']}")
-            st.success("Hebat! +30 XP ditambahkan ke profilmu.")
-            st.rerun()
-    else:
-        st.success("🎉 Bab ini sudah ditandai Tuntas!")
-
-# ==========================================
-# 3. SIMULASI & VISUALISASI INTERAKTIF
-# ==========================================
-elif menu == "🔬 Simulasi & Visualisasi":
-    st.markdown("## 🔬 Laboratorium Simulasi & Visualisasi")
-    sim_tab = st.tabs(["⚛️ Atom Builder (Bohr)", "🧪 Periodic Explorer", "⚗️ Kalkulator Mol & Stoikiometri"])
-
-    with sim_tab[0]:
-        st.subheader("Simulasi Menyusun Atom (Model Kulit Bohr)")
-        col1, col2 = st.columns([1, 1.3])
-        with col1:
-            p = st.slider("Jumlah Proton (p⁺) — Menentukan Unsur", 1, 20, 11)
-            n = st.slider("Jumlah Neutron (n⁰)", 0, 24, 12)
-            e = st.slider("Jumlah Elektron (e⁻)", 1, 20, 11)
-            
-            el = ELEMENTS[p - 1]
-            muatan = p - e
-            muatan_str = "Netral" if muatan == 0 else (f"+{muatan} (Kation)" if muatan > 0 else f"{muatan} (Anion)")
-            
-            # Hitung konfigurasi kulit Bohr
-            sisa = e
-            k = min(sisa, 2); sisa -= k
-            l = min(sisa, 8); sisa -= l
-            m = min(sisa, 8) if sisa <= 10 else min(sisa, 18); sisa -= m
-            nn = max(sisa, 0)
-            shells = [x for x in [k, l, m, nn] if x > 0]
-            
-            st.markdown(f"""
-            <div class="element-box">
-                <div style="font-size:0.9rem; color:#38bdf8;">Z = {p} | A = {p+n}</div>
-                <div style="font-size:3rem; font-weight:800;">{el['sym']}</div>
-                <div style="font-size:1.2rem; font-weight:600;">{el['name']}</div>
-                <div style="font-size:0.85rem; color:#94a3b8; margin-top:0.5rem;">Muatan: {muatan_str}</div>
-                <div style="font-size:0.9rem; color:#facc15; margin-top:0.25rem;">Konfigurasi: {', '.join(map(str, shells))}</div>
+        <div class="game-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer" onclick="openGame('alchemy')">
+          <div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-2xl shadow-lg">⚗️</div>
+              <span class="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2.5 py-1 rounded-full">LAB MIXING</span>
             </div>
-            """, unsafe_allow_html=True)
+            <h3 class="text-xl font-bold text-white mb-1">Alchemy Lab Match</h3>
+            <p class="text-slate-300 text-xs sm:text-sm mb-4">Masukkan orb jawaban yang benar ke dalam kuali mendidih untuk memicu reaksi & combo multiplier x2/x3!</p>
+          </div>
+          <button class="btn-arcade w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold py-2.5 rounded-2xl text-sm">▶ Racik Ramuan</button>
+        </div>
 
-        with col2:
-            fig = go.Figure()
-            # Inti atom
-            fig.add_trace(go.Scatter(
-                x=[0], y=[0], mode="markers+text",
-                marker=dict(size=38, color="#ef4444", line=dict(color="#fca5a5", width=3)),
-                text=[f"{p}p<br>{n}n"], textfont=dict(color="white", size=10),
-                name="Inti Atom"
-            ))
-            # Lintasan kulit & elektron
-            theta_ring = np.linspace(0, 2 * np.pi, 100)
-            for idx, count in enumerate(shells):
-                r = (idx + 1) * 1.4
-                fig.add_trace(go.Scatter(
-                    x=r * np.cos(theta_ring), y=r * np.sin(theta_ring),
-                    mode="lines", line=dict(color="#38bdf8", width=1.5, dash="dot"),
-                    hoverinfo="skip", showlegend=False
-                ))
-                angles = np.linspace(0, 2 * np.pi, count, endpoint=False)
-                fig.add_trace(go.Scatter(
-                    x=r * np.cos(angles), y=r * np.sin(angles),
-                    mode="markers", marker=dict(size=14, color="#3b82f6", line=dict(color="white", width=2)),
-                    name=f"Kulit {['K','L','M','N'][idx]} ({count} e⁻)"
-                ))
-            fig.update_layout(
-                xaxis=dict(visible=False, range=[-6.2, 6.2]),
-                yaxis=dict(visible=False, range=[-6.2, 6.2], scaleanchor="x"),
-                height=420, margin=dict(l=0, r=0, t=20, b=0),
-                plot_bgcolor="#0f172a", paper_bgcolor="#0f172a",
-                legend=dict(font=dict(color="white"), orientation="h", y=-0.05)
-            )
-            st.plotly_chart(fig, use_container_width=True)
+        <div class="game-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer" onclick="openGame('snake')">
+          <div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-lime-500 to-green-600 flex items-center justify-center text-2xl shadow-lg">🐍</div>
+              <span class="bg-lime-500/20 text-lime-300 text-[10px] font-bold px-2.5 py-1 rounded-full">CLASSIC ARCADE</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-1">Chem Snake</h3>
+            <p class="text-slate-300 text-xs sm:text-sm mb-4">Ular klasik versi kimia! Makan orb berlabel A/B/C/D yang merupakan jawaban benar untuk tumbuh panjang.</p>
+          </div>
+          <button class="btn-arcade w-full bg-gradient-to-r from-lime-500 to-green-600 text-white font-bold py-2.5 rounded-2xl text-sm">▶ Main Snake</button>
+        </div>
 
-    with sim_tab[1]:
-        st.subheader("Penjelajah Unsur (Nomor Atom 1–20)")
-        df_el = pd.DataFrame(ELEMENTS)
-        st.dataframe(
-            df_el.rename(columns={"Z": "No. Atom", "sym": "Simbol", "name": "Nama Unsur", "mass": "Ar", "group": "Golongan", "period": "Periode", "cat": "Kategori", "conf": "Konfigurasi"}),
-            use_container_width=True, hide_index=True
-        )
+        <div class="game-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer" onclick="openGame('memory')">
+          <div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-purple-600 flex items-center justify-center text-2xl shadow-lg">🃏</div>
+              <span class="bg-fuchsia-500/20 text-fuchsia-300 text-[10px] font-bold px-2.5 py-1 rounded-full">3D FLIP MATCH</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-1">Chem Memory Flip</h3>
+            <p class="text-slate-300 text-xs sm:text-sm mb-4">Buka kartu 3D dan cocokkan pasangan konsep kimia yang diambil dinamis dari database (termasuk pasangan buatanmu!).</p>
+          </div>
+          <button class="btn-arcade w-full bg-gradient-to-r from-fuchsia-500 to-purple-600 text-white font-bold py-2.5 rounded-2xl text-sm">▶ Buka Kartu</button>
+        </div>
 
-    with sim_tab[2]:
-        st.subheader("Kalkulator Jembatan Mol (Stoikiometri)")
-        col_m1, col_m2 = st.columns(2)
-        with col_m1:
-            massa = st.number_input("Massa zat (gram)", min_value=0.0, value=18.0, step=1.0)
-            mr = st.number_input("Massa Molar (Ar / Mr)", min_value=1.0, value=18.0, step=1.0)
-        with col_m2:
-            mol = massa / mr
-            partikel = mol * 6.02e23
-            vol_stp = mol * 22.4
-            st.metric("Jumlah Mol (n)", f"{mol:.4f} mol")
-            st.metric("Jumlah Partikel (L = 6,02×10²³)", f"{partikel:.2e} partikel")
-            st.metric("Volume Gas STP (0°C, 1 atm)", f"{vol_stp:.3f} Liter")
+        <div class="game-card rounded-3xl p-5 flex flex-col justify-between cursor-pointer" onclick="openGame('shooter')">
+          <div>
+            <div class="flex items-start justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-orange-500 flex items-center justify-center text-2xl shadow-lg">🚀</div>
+              <span class="bg-rose-500/20 text-rose-300 text-[10px] font-bold px-2.5 py-1 rounded-full">SPACE SHOOTER</span>
+            </div>
+            <h3 class="text-xl font-bold text-white mb-1">Astro-Chem Shooter</h3>
+            <p class="text-slate-300 text-xs sm:text-sm mb-4">Kendalikan pesawat kimia & tembak asteroid berisi jawaban benar (A/B/C/D) sebelum jatuh ke bumi!</p>
+          </div>
+          <button class="btn-arcade w-full bg-gradient-to-r from-rose-500 to-orange-500 text-white font-bold py-2.5 rounded-2xl text-sm">▶ Tembak Asteroid</button>
+        </div>
+      </div>
+    </section>
 
-# ==========================================
-# 4. GAME EDUKASI HYBRID
-# ==========================================
-elif menu == "🎮 Game Edukasi Hybrid":
-    st.markdown("## 🎮 Arena Game Edukasi SIPA STUDY")
-    g_tabs = st.tabs(["⚡ Quiz Battle", "🔗 Matching Game", "🕵️ Chemistry Detective"])
+    <!-- ==================== 2. MATERI BELAJAR ==================== -->
+    <section id="view-materi" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">📚 Materi Belajar Kimia</h2>
+          <p class="text-xs sm:text-sm text-slate-300">Baca ringkasan & poin penting sebelum bermain. Materi baru dari CMS langsung muncul di sini!</p>
+        </div>
+        <button onclick="showView('cms')" class="btn-arcade bg-emerald-600 text-white px-4 py-2 rounded-xl text-xs font-bold">+ Tambah Materi Baru</button>
+      </div>
+      <div id="materi-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
 
-    with g_tabs[0]:
-        st.subheader("⚡ Chemistry Quiz Battle")
-        st.caption("Jawab tantangan cepat dan raih +15 XP untuk setiap jawaban benar!")
-        if "battle_q" not in st.session_state:
-            st.session_state.battle_q = random.choice(db["questions"])
-            st.session_state.battle_answered = False
+    <!-- ==================== 3. CMS: KELOLA MATERI & SOAL ==================== -->
+    <section id="view-cms" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-2xl sm:text-3xl font-bold text-white">⚙️ Panel Guru: Kelola Materi & Soal</h2>
+          <p class="text-xs sm:text-sm text-slate-300">Tambah, hapus, import, atau export JSON. Semua game langsung diperbarui!</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button onclick="exportDataJSON()" class="btn-arcade bg-sky-600 text-white px-3 py-2 rounded-xl text-xs font-bold">📤 Export JSON</button>
+          <label class="btn-arcade bg-amber-600 text-white px-3 py-2 rounded-xl text-xs font-bold cursor-pointer">
+            📥 Import JSON
+            <input type="file" accept=".json" class="hidden" onchange="importDataJSON(event)" />
+          </label>
+          <button onclick="resetToDefaultDB()" class="btn-arcade bg-rose-700 text-white px-3 py-2 rounded-xl text-xs font-bold">🔄 Reset Default</button>
+        </div>
+      </div>
 
-        q = st.session_state.battle_q
-        st.markdown(f"**[{q['level']}]** {q['tanya']}")
-        ans = st.radio("Pilih jawabanmu:", q["opsi"], key="battle_radio")
-        col_b1, col_b2 = st.columns(2)
-        with col_b1:
-            if st.button("🚀 Kunci Jawaban", disabled=st.session_state.battle_answered):
-                st.session_state.battle_answered = True
-                if ans == q["jawab"]:
-                    st.success(f"✅ BENAR! +15 XP\n\n**Pembahasan:** {q['bahas']}")
-                    add_xp(15, "Quiz Battle")
-                else:
-                    st.error(f"❌ Belum tepat. Jawaban benar: **{q['jawab']}**\n\n**Pembahasan:** {q['bahas']}")
-        with col_b2:
-            if st.button("⏭️ Soal Berikutnya"):
-                st.session_state.battle_q = random.choice(db["questions"])
-                st.session_state.battle_answered = False
-                st.rerun()
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Form Tambah Materi -->
+        <div class="bg-slate-900/80 border border-slate-700 rounded-3xl p-5 space-y-3">
+          <h3 class="text-lg font-bold text-sky-300">➕ Tambah Materi / Bab Baru</h3>
+          <input id="cms-mat-title" type="text" placeholder="Judul Materi (misal: Bab 7: Asam & Basa)" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          <textarea id="cms-mat-summary" rows="2" placeholder="Ringkasan singkat materi untuk siswa..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400"></textarea>
+          <input id="cms-mat-facts" type="text" placeholder="Poin penting (pisahkan dengan titik koma ;)" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-sky-400" />
+          <button onclick="addMaterial()" class="btn-arcade w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Materi</button>
 
-    with g_tabs[1]:
-        st.subheader("🔗 Matching Game: Simbol & Nama Unsur")
-        pairs = [
-            ("Na", "Natrium"), ("K", "Kalium"), ("Cl", "Klorin"),
-            ("Fe", "Besi"), ("Cu", "Tembaga"), ("S", "Belerang")
-        ]
-        target_sym, target_name = random.choice(pairs) if "match_pair" not in st.session_state else st.session_state.match_pair
-        if "match_pair" not in st.session_state:
-            st.session_state.match_pair = (target_sym, target_name)
+          <hr class="border-slate-700 my-2" />
+          <h4 class="text-sm font-bold text-slate-300">Daftar Materi Tersimpan (<span id="cms-mat-count">0</span>)</h4>
+          <div id="cms-mat-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
 
-        st.markdown(f"Cocokkan simbol unsur **`{st.session_state.match_pair[0]}`** dengan nama unsurnya:")
-        all_names = [p[1] for p in pairs]
-        pick = st.selectbox("Pilih Nama Unsur:", all_names)
-        if st.button("Cek Pasangan (+10 XP)"):
-            if pick == st.session_state.match_pair[1]:
-                st.success(f"🎉 Tepat! `{st.session_state.match_pair[0]}` adalah **{pick}**. +10 XP!")
-                add_xp(10, "Matching Game")
-                del st.session_state.match_pair
-            else:
-                st.warning("Coba lagi! Perhatikan kembali tabel periodik.")
+        <!-- Form Tambah Soal -->
+        <div class="bg-slate-900/80 border border-slate-700 rounded-3xl p-5 space-y-3">
+          <h3 class="text-lg font-bold text-emerald-300">➕ Tambah Soal & Pasangan Memory</h3>
+          <select id="cms-q-mat" class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none"></select>
+          <input id="cms-q-text" type="text" placeholder="Pertanyaan kimia..." class="w-full bg-slate-800 border border-slate-600 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-emerald-400" />
+          <div class="grid grid-cols-2 gap-2">
+            <input id="cms-q-opt0" type="text" placeholder="Opsi A" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+            <input id="cms-q-opt1" type="text" placeholder="Opsi B" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+            <input id="cms-q-opt2" type="text" placeholder="Opsi C" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+            <input id="cms-q-opt3" type="text" placeholder="Opsi D" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <select id="cms-q-correct" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white">
+              <option value="0">Jawaban Benar: A</option>
+              <option value="1">Jawaban Benar: B</option>
+              <option value="2">Jawaban Benar: C</option>
+              <option value="3">Jawaban Benar: D</option>
+            </select>
+            <input id="cms-q-pairL" type="text" placeholder="Pair Kiri (opsional, e.g. NaCl)" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input id="cms-q-pairR" type="text" placeholder="Pair Kanan (opsional, e.g. Ikatan Ion)" class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+            <input id="cms-q-exp" type="text" placeholder="Penjelasan jawaban..." class="bg-slate-800 border border-slate-600 rounded-xl px-3 py-1.5 text-xs text-white" />
+          </div>
+          <button onclick="addQuestion()" class="btn-arcade w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-sm">Simpan Soal</button>
 
-    with g_tabs[2]:
-        st.subheader("🕵️ Chemistry Detective: Pecahkan Kasus")
-        st.info("🔍 **Kasus:** Sebuah cairan bening di laboratorium diuji dengan alat uji elektrolit. Lampu **tidak menyala**, tetapi di sekitar elektrode muncul **sedikit gelembung gas**. Cairan berbau tajam khas cuka.")
-        det_ans = st.radio("Identifikasi jenis larutan & senyawanya:", [
-            "Elektrolit kuat — NaCl",
-            "Elektrolit lemah — CH₃COOH (asam cuka)",
-            "Non-elektrolit — C₁₂H₂₂O₁₁ (larutan gula)"
-        ])
-        if st.button("🔎 Ungkap Kasus (+25 XP)"):
-            if "CH₃COOH" in det_ans:
-                st.success("🏆 Kasus Terpecahkan! Asam cuka (CH₃COOH) adalah elektrolit lemah yang terionisasi sebagian di dalam air (0 < α < 1).")
-                add_xp(25, "Chemistry Detective")
-            else:
-                st.error("Petunjuk belum cocok! Ingat: muncul sedikit gelembung menandakan ada sedikit ion bebas (elektrolit lemah).")
+          <hr class="border-slate-700 my-2" />
+          <h4 class="text-sm font-bold text-slate-300">Daftar Soal Tersimpan (<span id="cms-q-count">0</span>)</h4>
+          <div id="cms-q-list" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+        </div>
+      </div>
+    </section>
 
-# ==========================================
-# 5. LATIHAN & EVALUASI
-# ==========================================
-elif menu == "📝 Latihan & Evaluasi":
-    st.markdown("## 📝 Latihan Soal & Evaluasi Otomatis")
-    bab_map = {c["id"]: c["judul"] for c in db["chapters"]}
-    pilihan_bab = st.selectbox("Filter Bab:", ["Semua Bab"] + list(bab_map.values()))
-    
-    if pilihan_bab == "Semua Bab":
-        q_list = db["questions"]
-    else:
-        b_id = [k for k, v in bab_map.items() if v == pilihan_bab][0]
-        q_list = [q for q in db["questions"] if q["bab"] == b_id]
+    <!-- ==================== GAME 1: CHEM DASH GATE RUNNER ==================== -->
+    <section id="view-dash" class="hidden space-y-3 max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-sky-500/40 rounded-2xl px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-sky-300">🏃 Chem Dash: Gate Runner</span>
+          <span class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">Gerbang Terbuka: <span id="dash-gates">0</span></span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="showQuickSummary()" class="btn-arcade bg-indigo-600 text-white px-3 py-1 rounded-xl text-xs font-bold">📖 Ringkasan Materi</button>
+          <button onclick="showView('lobby')" class="btn-arcade bg-slate-700 text-white px-3 py-1 rounded-xl text-xs font-bold">Keluar</button>
+        </div>
+      </div>
 
-    if not q_list:
-        st.warning("Belum ada soal pada bab ini. Tambahkan melalui **Dashboard Tutor / CMS**.")
-    else:
-        with st.form("eval_form"):
-            user_answers = {}
-            for i, q in enumerate(q_list):
-                st.markdown(f"**{i+1}. [{q['level']}]** {q['tanya']}")
-                user_answers[i] = st.radio(f"Jawaban soal {i+1}:", q["opsi"], key=f"eval_{i}", index=None)
-                st.write("")
-            submitted = st.form_submit_button("✅ Kumpulkan & Nilai Otomatis", type="primary")
-        
-        if submitted:
-            benar = 0
-            for i, q in enumerate(q_list):
-                if user_answers[i] == q["jawab"]:
-                    benar += 1
-            skor = round((benar / len(q_list)) * 100, 1)
-            st.balloons() if skor >= 80 else None
-            st.markdown(f"### 🎯 Skor Akhir: **{skor} / 100** ({benar} benar dari {len(q_list)} soal)")
-            
-            xp_gain = benar * 10
-            add_xp(xp_gain, f"Evaluasi {pilihan_bab}")
-            db["student"]["quiz_history"].append({
-                "tanggal": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
-                "bab": pilihan_bab,
-                "skor": skor
-            })
-            save_db(db)
-            st.success(f"Progres disimpan! Kamu mendapatkan **+{xp_gain} XP**.")
+      <div class="relative w-full h-[240px] sm:h-[270px] bg-slate-950 rounded-3xl overflow-hidden border-2 border-sky-500/40 shadow-2xl">
+        <canvas id="dash-canvas"></canvas>
+        <div id="dash-status-badge" class="absolute top-3 left-3 bg-slate-900/85 border border-slate-600 px-3 py-1 rounded-full text-xs font-bold text-emerald-300">
+          🏃 Berlari menuju gerbang...
+        </div>
+      </div>
 
-            with st.expander("📖 Lihat Pembahasan Lengkap", expanded=True):
-                for i, q in enumerate(q_list):
-                    is_ok = user_answers[i] == q["jawab"]
-                    st.markdown(f"{'✅' if is_ok else '❌'} **Soal {i+1}:** Jawaban kamu: `{user_answers[i]}` | Kunci: **`{q['jawab']}`**\n> {q['bahas']}")
+      <!-- Locked Gate Quiz Panel -->
+      <div id="dash-gate-panel" class="bg-slate-900/90 border-2 border-amber-400/60 rounded-3xl p-4 sm:p-5 space-y-3 hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-amber-300 uppercase">🔒 Gerbang Terkunci! Jawab untuk Melaju:</span>
+          <span id="dash-q-mat" class="text-[11px] bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded-full font-bold"></span>
+        </div>
+        <div id="dash-q-text" class="text-base sm:text-xl font-bold text-white"></div>
+        <div id="dash-q-opts" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+        <div id="dash-exp-box" class="hidden p-3 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+      </div>
+    </section>
 
-# ==========================================
-# 6. DASHBOARD TUTOR
-# ==========================================
-elif menu == "👨‍🏫 Dashboard Tutor":
-    st.markdown("## 👨‍🏫 Dashboard Tutor & Monitoring Siswa")
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Nama Siswa", db["student"]["name"])
-    col2.metric("Total Sesi Kuis", len(db["student"]["quiz_history"]))
-    avg_score = round(np.mean([h["skor"] for h in db["student"]["quiz_history"]]), 1) if db["student"]["quiz_history"] else 0
-    col3.metric("Rata-rata Nilai", f"{avg_score}")
+    <!-- ==================== GAME 2: ALCHEMY LAB MATCH ==================== -->
+    <section id="view-alchemy" class="hidden space-y-4 max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-emerald-500/40 rounded-2xl px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-emerald-300">⚗️ Alchemy Lab Match</span>
+          <span class="text-xs bg-amber-500/20 text-amber-300 px-2.5 py-0.5 rounded-full font-bold">Combo: <span id="alc-combo">x1</span></span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="showQuickSummary()" class="btn-arcade bg-indigo-600 text-white px-3 py-1 rounded-xl text-xs font-bold">📖 Ringkasan</button>
+          <button onclick="showView('lobby')" class="btn-arcade bg-slate-700 text-white px-3 py-1 rounded-xl text-xs font-bold">Keluar</button>
+        </div>
+      </div>
 
-    st.subheader("📋 Riwayat Evaluasi Siswa")
-    if db["student"]["quiz_history"]:
-        st.dataframe(pd.DataFrame(db["student"]["quiz_history"]), use_container_width=True, hide_index=True)
-    else:
-        st.info("Belum ada data pengerjaan kuis.")
+      <div class="bg-gradient-to-b from-slate-900 to-emerald-950/60 border-2 border-emerald-500/40 rounded-3xl p-5 sm:p-6 space-y-5">
+        <div class="text-center">
+          <div class="text-xs text-emerald-300 font-bold uppercase mb-1">Masukkan Orb Jawaban yang Tepat ke Kuali!</div>
+          <div id="alc-q-text" class="text-lg sm:text-2xl font-bold text-white"></div>
+        </div>
 
-    st.subheader("💬 Tambah Catatan Pembelajaran Tutor")
-    new_note = st.text_area("Tulis rekomendasi atau evaluasi untuk siswa:")
-    if st.button("Simpan Catatan Tutor"):
-        if new_note.strip():
-            db["student"]["tutor_notes"].append(new_note.strip())
-            save_db(db)
-            st.success("Catatan tutor berhasil ditambahkan!")
-            st.rerun()
+        <!-- Bubbling Cauldron Visual -->
+        <div class="relative mx-auto w-44 h-36 flex flex-col items-center justify-end">
+          <div id="alc-liquid" class="relative w-36 h-24 rounded-b-full rounded-t-2xl border-4 border-slate-500 bg-gradient-to-t from-emerald-600 to-teal-400 overflow-hidden shadow-[0_0_30px_rgba(16,185,129,0.5)] transition-all duration-500">
+            <div class="bubble w-3 h-3 left-6 bottom-2"></div>
+            <div class="bubble w-4 h-4 left-16 bottom-4" style="animation-delay:0.6s"></div>
+            <div class="bubble w-2.5 h-2.5 left-24 bottom-1" style="animation-delay:1.2s"></div>
+          </div>
+          <div class="text-[11px] font-bold text-emerald-200 mt-1" id="alc-status">Siap diracik ✨</div>
+        </div>
 
-# ==========================================
-# 7. SUMBER & BACKUP (CMS FLEKSIBEL)
-# ==========================================
-elif menu == "📂 Sumber & Backup (CMS)":
-    st.markdown("## 📂 Manajemen Sumber Belajar & Bank Soal (CMS)")
-    st.caption("Tambahkan buku referensi, bab baru, atau soal orisinal tanpa perlu mengubah kode program.")
-    cms_t1, cms_t2, cms_t3, cms_t4 = st.tabs(["📖 Daftar Sumber", "➕ Tambah Sumber Baru", "➕ Tambah Soal Baru", "💾 Backup & Restore"])
+        <div id="alc-orbs" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="alc-exp-box" class="hidden p-3.5 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+      </div>
+    </section>
 
-    with cms_t1:
-        st.dataframe(pd.DataFrame(db["sources"]), use_container_width=True, hide_index=True)
+    <!-- ==================== GAME 3: CHEM SNAKE ==================== -->
+    <section id="view-snake" class="hidden space-y-3 max-w-2xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-lime-500/40 rounded-2xl px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-lime-300">🐍 Chem Snake</span>
+          <span class="text-xs font-bold text-amber-300">Skor: <span id="snake-score">0</span></span>
+          <span id="snake-lives" class="text-sm">❤️❤️❤️</span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="showQuickSummary()" class="btn-arcade bg-indigo-600 text-white px-2.5 py-1 rounded-xl text-xs font-bold">📖</button>
+          <button onclick="showView('lobby')" class="btn-arcade bg-slate-700 text-white px-3 py-1 rounded-xl text-xs font-bold">Keluar</button>
+        </div>
+      </div>
 
-    with cms_t2:
-        with st.form("add_source"):
-            s_title = st.text_input("Judul Buku / Modul")
-            s_author = st.text_input("Penulis")
-            s_pub = st.text_input("Penerbit")
-            s_year = st.number_input("Tahun Terbit", 1990, 2030, 2025)
-            s_type = st.selectbox("Jenis Sumber", ["Buku Teks Utama", "Modul Pengayaan", "LKS / Bank Soal", "Referensi Kurikulum"])
-            if st.form_submit_button("Simpan Sumber Referensi"):
-                if s_title:
-                    new_id = f"src_{int(datetime.datetime.now().timestamp())}"
-                    db["sources"].append({"id": new_id, "title": s_title, "author": s_author, "publisher": s_pub, "year": int(s_year), "isbn": "-", "type": s_type})
-                    save_db(db)
-                    st.success(f"Sumber **{s_title}** berhasil ditambahkan!")
-                    st.rerun()
+      <div class="bg-slate-900/90 border border-lime-500/40 rounded-2xl p-3 text-center">
+        <div id="snake-q" class="text-sm sm:text-base font-bold text-white mb-2"></div>
+        <div id="snake-legend" class="grid grid-cols-2 gap-1.5 text-[11px] sm:text-xs font-semibold"></div>
+      </div>
 
-    with cms_t3:
-        with st.form("add_question"):
-            bab_opts = {c["judul"]: c["id"] for c in db["chapters"]}
-            q_bab = st.selectbox("Pilih Bab", list(bab_opts.keys()))
-            q_lvl = st.selectbox("Tingkat Kesulitan", ["Level 1", "Level 2", "Level 3", "Level 4", "Level 5"])
-            q_text = st.text_area("Pertanyaan")
-            o1 = st.text_input("Opsi A")
-            o2 = st.text_input("Opsi B")
-            o3 = st.text_input("Opsi C")
-            o4 = st.text_input("Opsi D")
-            o5 = st.text_input("Opsi E")
-            q_key = st.selectbox("Kunci Jawaban", ["A", "B", "C", "D", "E"])
-            q_exp = st.text_area("Pembahasan Lengkap")
-            if st.form_submit_button("Tambahkan ke Bank Soal"):
-                opsi = [o1, o2, o3, o4, o5]
-                key_map = {"A": o1, "B": o2, "C": o3, "D": o4, "E": o5}
-                if q_text and all(opsi):
-                    db["questions"].append({"bab": bab_opts[q_bab], "level": q_lvl, "tanya": q_text, "opsi": opsi, "jawab": key_map[q_key], "bahas": q_exp})
-                    save_db(db)
-                    st.success("Soal baru berhasil disimpan!")
-                    st.rerun()
-                else:
-                    st.error("Mohon lengkapi pertanyaan dan seluruh opsi A–E.")
+      <div class="relative w-full aspect-square max-w-[420px] mx-auto bg-slate-950 rounded-2xl border-2 border-lime-500/40 overflow-hidden">
+        <canvas id="snake-canvas"></canvas>
+      </div>
 
-    with cms_t4:
-        st.subheader("Ekspor / Cadangkan Data (JSON)")
-        json_str = json.dumps(db, ensure_ascii=False, indent=2)
-        st.download_button("⬇️ Unduh Backup sipa_study_data.json", data=json_str, file_name="sipa_study_data.json", mime="application/json")
-        
-        st.subheader("Pulihkan Data dari Backup")
-        uploaded = st.file_uploader("Unggah file backup (.json)", type=["json"])
-        if uploaded is not None:
-            try:
-                restored = json.load(uploaded)
-                if st.button("Pulihkan Data Sekarang"):
-                    st.session_state.db = restored
-                    save_db(restored)
-                    st.success("Data berhasil dipulihkan!")
-                    st.rerun()
-            except Exception as e:
-                st.error(f"Gagal membaca file: {e}")
+      <!-- Mobile D-Pad -->
+      <div class="grid grid-cols-3 gap-2 max-w-[200px] mx-auto">
+        <div></div>
+        <button onclick="setSnakeDir(0,-1)" class="btn-arcade bg-slate-800 border border-slate-600 py-2.5 rounded-xl font-bold">⬆️</button>
+        <div></div>
+        <button onclick="setSnakeDir(-1,0)" class="btn-arcade bg-slate-800 border border-slate-600 py-2.5 rounded-xl font-bold">⬅️</button>
+        <button onclick="setSnakeDir(0,1)" class="btn-arcade bg-slate-800 border border-slate-600 py-2.5 rounded-xl font-bold">⬇️</button>
+        <button onclick="setSnakeDir(1,0)" class="btn-arcade bg-slate-800 border border-slate-600 py-2.5 rounded-xl font-bold">➡️</button>
+      </div>
+    </section>
+
+    <!-- ==================== GAME 4: CHEM MEMORY FLIP ==================== -->
+    <section id="view-memory" class="hidden space-y-4 max-w-4xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-fuchsia-500/40 rounded-2xl px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-fuchsia-300">🃏 Chem Memory Flip</span>
+          <span class="text-xs font-bold text-amber-300">Langkah: <span id="mem-moves">0</span></span>
+          <span class="text-xs font-bold text-emerald-300">Cocok: <span id="mem-matches">0</span></span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="initMemoryGame()" class="btn-arcade bg-fuchsia-600 text-white px-3 py-1 rounded-xl text-xs font-bold">🔄 Acak Ulang</button>
+          <button onclick="showView('lobby')" class="btn-arcade bg-slate-700 text-white px-3 py-1 rounded-xl text-xs font-bold">Keluar</button>
+        </div>
+      </div>
+
+      <div id="mem-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-3"></div>
+    </section>
+
+    <!-- ==================== GAME 5: ASTRO-CHEM SHOOTER ==================== -->
+    <section id="view-shooter" class="hidden space-y-3 max-w-3xl mx-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-rose-500/40 rounded-2xl px-4 py-2.5">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-rose-300">🚀 Astro-Chem Shooter</span>
+          <span class="text-xs font-bold text-amber-300">Skor: <span id="sh-score">0</span></span>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="showQuickSummary()" class="btn-arcade bg-indigo-600 text-white px-2.5 py-1 rounded-xl text-xs font-bold">📖</button>
+          <button onclick="showView('lobby')" class="btn-arcade bg-slate-700 text-white px-3 py-1 rounded-xl text-xs font-bold">Keluar</button>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-rose-500/40 rounded-2xl p-3 text-center">
+        <div id="sh-q" class="text-sm sm:text-base font-bold text-white mb-1.5"></div>
+        <div id="sh-legend" class="grid grid-cols-2 gap-1 text-[11px] font-semibold text-slate-200"></div>
+      </div>
+
+      <div class="relative w-full h-[380px] sm:h-[420px] bg-slate-950 rounded-2xl border-2 border-rose-500/40 overflow-hidden">
+        <canvas id="shooter-canvas"></canvas>
+      </div>
+      <p class="text-center text-xs text-slate-400">Geser mouse/sentuhan atau tekan Panah ← → untuk bergerak. Klik/Tap atau tekan <b>Spasi</b> untuk menembak!</p>
+    </section>
+
+  </main>
+
+  <!-- Explanation / Quick Summary Modal -->
+  <div id="modal-overlay" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border-2 border-sky-400/60 rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="modal-title" class="text-lg font-bold text-sky-300">Info</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white font-bold text-lg">✕</button>
+      </div>
+      <div id="modal-body" class="text-sm text-slate-200 leading-relaxed max-h-[60vh] overflow-y-auto"></div>
+      <button onclick="closeModal()" class="btn-arcade w-full bg-sky-600 text-white font-bold py-2.5 rounded-xl text-sm">Mengerti, Lanjutkan!</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-900/95 border border-sky-400 text-white px-5 py-2.5 rounded-full shadow-2xl font-bold text-xs sm:text-sm pointer-events-none opacity-0 transition-opacity duration-300"></div>
+
+  <script>
+    // ================= WEB AUDIO API =================
+    let soundOn = true, audioCtx = null;
+    function initAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('btn-sound').textContent = soundOn ? '🔊' : '🔇';
+    }
+    function tone(f, t = 'sine', d = 0.12, v = 0.12, ef = null) {
+      if (!soundOn) return;
+      try {
+        initAudio();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        if (ef) o.frequency.exponentialRampToValueAtTime(ef, audioCtx.currentTime + d);
+        g.gain.setValueAtTime(v, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + d);
+      } catch (e) {}
+    }
+    const sfxOk = () => { tone(523, 'triangle', 0.1, 0.14); setTimeout(() => tone(659, 'triangle', 0.1, 0.14), 70); setTimeout(() => tone(784, 'triangle', 0.18, 0.14), 140); };
+    const sfxNo = () => tone(175, 'sawtooth', 0.22, 0.13, 95);
+    const sfxShoot = () => tone(880, 'square', 0.08, 0.06, 260);
+    const sfxFlip = () => tone(420, 'sine', 0.05, 0.07, 620);
+
+    // ================= DEFAULT DATABASE =================
+    const DEFAULT_DB = {
+      xp: 0, coins: 0,
+      materials: [
+        { id: 'mat-1', title: 'Bab 1: Struktur Atom', summary: 'Atom tersusun dari inti atom (proton bermuatan + dan neutron netral) yang dikelilingi elektron bermuatan negatif pada kulit-kulit atom.', keyFacts: 'Nomor atom (Z) = jumlah proton; Nomor massa (A) = proton + neutron; Kulit K maks 2e⁻, L maks 8e⁻.' },
+        { id: 'mat-2', title: 'Bab 2: Sistem Periodik Unsur', summary: 'Unsur disusun berdasarkan kenaikan nomor atom. Golongan (lajur vertikal) menunjukkan elektron valensi, periode (baris horizontal) menunjukkan jumlah kulit.', keyFacts: 'Golongan IA = Alkali; Golongan VIIA = Halogen; Golongan VIIIA = Gas Mulia yang stabil.' },
+        { id: 'mat-3', title: 'Bab 3: Ikatan Kimia', summary: 'Atom berikatan untuk mencapai kestabilan oktet (8e⁻ valensi) atau duplet (2e⁻). Ikatan terjadi melalui serah terima elektron (ion) atau pemakaian bersama (kovalen).', keyFacts: 'NaCl = Ikatan Ion; H₂O & CO₂ = Ikatan Kovalen; Logam berikatan dengan nonlogam membentuk ion.' },
+        { id: 'mat-4', title: 'Bab 4: Stoikiometri & Mol', summary: 'Mol adalah satuan jumlah zat kimia. 1 mol mengandung 6,02×10²³ partikel (bilangan Avogadro) dan menempati volume 22,4 L pada keadaan STP.', keyFacts: 'n = massa / Mr; Volume STP = n × 22,4 L; Hukum Lavoisier: massa sebelum = sesudah reaksi.' },
+        { id: 'mat-5', title: 'Bab 5: Elektrolit & Redoks', summary: 'Larutan elektrolit menghantarkan listrik karena adanya ion bebas. Redoks terdiri dari oksidasi (naik biloks) dan reduksi (turun biloks).', keyFacts: 'NaCl & HCl = Elektrolit Kuat; Gula & Urea = Non-elektrolit; Biloks unsur bebas = 0.' },
+        { id: 'mat-6', title: 'Bab 6: Hidrokarbon', summary: 'Senyawa yang hanya tersusun atas karbon (C) dan hidrogen (H). Alkana berikatan tunggal, alkena rangkap dua, dan alkuna rangkap tiga.', keyFacts: 'Alkana: CₙH₂ₙ₊₂; Alkena: CₙH₂ₙ; Alkuna: CₙH₂ₙ₋₂.' }
+      ],
+      questions: [
+        { id: 'q1', materialId: 'mat-1', question: 'Partikel penyusun atom yang bermuatan negatif adalah?', options: ['Proton', 'Neutron', 'Elektron', 'Nukleon'], correctIndex: 2, explanation: 'Elektron bermuatan negatif (-1) dan bergerak mengelilingi inti atom.', pairLeft: 'Elektron', pairRight: 'Muatan Negatif (-1)' },
+        { id: 'q2', materialId: 'mat-1', question: 'Nomor massa suatu atom ditentukan oleh jumlah?', options: ['Proton saja', 'Elektron + Neutron', 'Proton + Neutron', 'Elektron + Proton'], correctIndex: 2, explanation: 'Nomor massa (A) adalah jumlah proton dan neutron di dalam inti atom.', pairLeft: 'Nomor Massa (A)', pairRight: 'Proton + Neutron' },
+        { id: 'q3', materialId: 'mat-1', question: 'Konfigurasi elektron untuk atom ₁₁Na adalah?', options: ['2, 8, 1', '2, 9', '2, 7, 2', '2, 8, 2'], correctIndex: 0, explanation: 'Kulit K menampung 2, L menampung 8, sisanya 1 elektron menempati kulit M.', pairLeft: '₁₁Na', pairRight: '2, 8, 1' },
+        { id: 'q4', materialId: 'mat-2', question: 'Unsur-unsur golongan VIIA (F, Cl, Br, I) disebut golongan?', options: ['Alkali', 'Alkali Tanah', 'Halogen', 'Gas Mulia'], correctIndex: 2, explanation: 'Golongan VIIA dikenal sebagai Halogen (pembentuk garam).', pairLeft: 'Golongan VIIA', pairRight: 'Halogen' },
+        { id: 'q5', materialId: 'mat-2', question: 'Jumlah kulit elektron dalam atom menentukan nomor?', options: ['Golongan', 'Periode', 'Isotop', 'Valensi'], correctIndex: 1, explanation: 'Periode menunjukkan banyaknya kulit yang terisi elektron pada suatu atom.', pairLeft: 'Jumlah Kulit', pairRight: 'Nomor Periode' },
+        { id: 'q6', materialId: 'mat-2', question: 'Unsur yang paling elektronegatif dalam tabel periodik adalah?', options: ['Oksigen (O)', 'Klorin (Cl)', 'Fluorin (F)', 'Natrium (Na)'], correctIndex: 2, explanation: 'Fluorin (F) memiliki keelektronegatifan tertinggi (skala Pauling 4,0).', pairLeft: 'Fluorin (F)', pairRight: 'Paling Elektronegatif' },
+        { id: 'q7', materialId: 'mat-3', question: 'Ikatan yang terjadi pada garam dapur (NaCl) adalah?', options: ['Ikatan Kovalen', 'Ikatan Ion', 'Ikatan Logam', 'Ikatan Hidrogen'], correctIndex: 1, explanation: 'Na (logam) menyerahkan 1 elektron ke Cl (nonlogam) sehingga membentuk ikatan ion.', pairLeft: 'NaCl', pairRight: 'Ikatan Ion' },
+        { id: 'q8', materialId: 'mat-3', question: 'Pemakaian bersama pasangan elektron disebut ikatan?', options: ['Ion', 'Kovalen', 'Elektrostatis', 'Van der Waals'], correctIndex: 1, explanation: 'Ikatan kovalen terbentuk karena dua atom nonlogam menggunakan elektron bersama.', pairLeft: 'H₂O', pairRight: 'Ikatan Kovalen Polar' },
+        { id: 'q9', materialId: 'mat-3', question: 'Molekul manakah yang memiliki ikatan kovalen rangkap tiga?', options: ['H₂', 'O₂', 'N₂', 'Cl₂'], correctIndex: 2, explanation: 'Nitrogen (N₂) membutuhkan 3 elektron lagi sehingga membentuk ikatan rangkap tiga (N≡N).', pairLeft: 'N₂', pairRight: 'Rangkap Tiga (N≡N)' },
+        { id: 'q10', materialId: 'mat-4', question: 'Volume 1 mol gas ideal pada keadaan STP (0°C, 1 atm) adalah?', options: ['11,2 L', '22,4 L', '24,0 L', '6,02 L'], correctIndex: 1, explanation: 'Pada kondisi standar (STP), setiap 1 mol gas selalu bervolume 22,4 Liter.', pairLeft: '1 mol gas STP', pairRight: '22,4 Liter' },
+        { id: 'q11', materialId: 'mat-4', question: 'Hukum kekekalan massa (massa reaktan = produk) dikemukakan oleh?', options: ['Dalton', 'Proust', 'Lavoisier', 'Avogadro'], correctIndex: 2, explanation: 'Antoine Lavoisier menyatakan massa zat sebelum dan sesudah reaksi adalah tetap.', pairLeft: 'Lavoisier', pairRight: 'Kekekalan Massa' },
+        { id: 'q12', materialId: 'mat-4', question: 'Berapa massa molar (Mr) dari molekul air H₂O (H=1, O=16)?', options: ['16 g/mol', '17 g/mol', '18 g/mol', '20 g/mol'], correctIndex: 2, explanation: 'Mr H₂O = (2 × 1) + 16 = 18 g/mol.', pairLeft: 'Mr H₂O', pairRight: '18 g/mol' },
+        { id: 'q13', materialId: 'mat-5', question: 'Larutan berikut yang termasuk non-elektrolit adalah?', options: ['NaCl', 'HCl', 'NaOH', 'Air Gula'], correctIndex: 3, explanation: 'Air gula tidak terurai menjadi ion-ion sehingga tidak menghantarkan listrik.', pairLeft: 'Air Gula', pairRight: 'Non-Elektrolit' },
+        { id: 'q14', materialId: 'mat-5', question: 'Peristiwa kenaikan bilangan oksidasi disebut reaksi?', options: ['Reduksi', 'Oksidasi', 'Netralisasi', 'Hidrolisis'], correctIndex: 1, explanation: 'Oksidasi ditandai dengan pelepasan elektron dan kenaikan bilangan oksidasi.', pairLeft: 'Oksidasi', pairRight: 'Naik Biloks' },
+        { id: 'q15', materialId: 'mat-5', question: 'Berapa bilangan oksidasi unsur bebas seperti O₂?', options: ['-2', '-1', '0', '+2'], correctIndex: 2, explanation: 'Semua unsur bebas yang belum berikatan dengan unsur lain memiliki biloks 0.', pairLeft: 'Biloks O₂', pairRight: '0 (Unsur Bebas)' },
+        { id: 'q16', materialId: 'mat-6', question: 'Rumus umum untuk golongan hidrokarbon alkana adalah?', options: ['CₙH₂ₙ', 'CₙH₂ₙ₊₂', 'CₙH₂ₙ₋₂', 'CₙHₙ'], correctIndex: 1, explanation: 'Alkana memiliki ikatan tunggal semua dengan rumus umum CₙH₂ₙ₊₂.', pairLeft: 'Alkana', pairRight: 'CₙH₂ₙ₊₂' },
+        { id: 'q17', materialId: 'mat-6', question: 'Gas beracun hasil pembakaran bensin tidak sempurna adalah?', options: ['CO₂', 'O₂', 'CO', 'N₂'], correctIndex: 2, explanation: 'Pembakaran kurang oksigen menghasilkan gas karbon monoksida (CO) yang beracun.', pairLeft: 'Gas CO', pairRight: 'Pembakaran Tak Sempurna' },
+        { id: 'q18', materialId: 'mat-6', question: 'Rumus molekul dari etuna (golongan alkuna) adalah?', options: ['C₂H₆', 'C₂H₄', 'C₂H₂', 'CH₄'], correctIndex: 2, explanation: 'Alkuna berikatan rangkap tiga (CₙH₂ₙ₋₂), sehingga dengan n=2 menjadi C₂H₂.', pairLeft: 'C₂H₂', pairRight: 'Etuna (Alkuna)' }
+      ]
+    };
+
+    const STORE_KEY = 'sipa_chemquest_dinamis_v1';
+    let db = JSON.parse(JSON.stringify(DEFAULT_DB));
+    let selectedFilter = 'all';
+
+    function loadDB() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed.materials) && Array.isArray(parsed.questions)) db = parsed;
+        }
+      } catch (e) {}
+      syncUI();
+    }
+    function saveDB() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(db)); } catch (e) {}
+      syncUI();
+    }
+    function addReward(xp, coins, msg) {
+      db.xp += xp; db.coins += coins;
+      saveDB();
+      toast(`${msg} (+${xp} XP, +${coins} 🪙)`);
+    }
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg; el.style.opacity = '1';
+      clearTimeout(el._t); el._t = setTimeout(() => el.style.opacity = '0', 2200);
+    }
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      const m = document.getElementById('modal-overlay');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeModal() {
+      const m = document.getElementById('modal-overlay');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function getFilteredQuestions() {
+      const list = selectedFilter === 'all' ? db.questions : db.questions.filter(q => q.materialId === selectedFilter);
+      return list.length ? list : db.questions;
+    }
+    function getMaterialById(id) { return db.materials.find(m => m.id === id); }
+    function showQuickSummary() {
+      const mat = selectedFilter !== 'all' ? getMaterialById(selectedFilter) : null;
+      if (mat) {
+        openModal(`📖 ${mat.title}`, `<p class="mb-2">${mat.summary}</p><div class="bg-slate-800 p-3 rounded-xl text-xs text-amber-300"><b>Poin Penting:</b><br>${mat.keyFacts.split(';').map(f => '• ' + f.trim()).join('<br>')}</div>`);
+      } else {
+        const html = db.materials.map(m => `<div class="mb-3 bg-slate-800 p-3 rounded-xl"><div class="font-bold text-sky-300 text-xs">${m.title}</div><div class="text-xs text-slate-300 mt-1">${m.summary}</div></div>`).join('');
+        openModal('📖 Ringkasan Semua Materi', html);
+      }
+    }
+    function onFilterChange(val) { selectedFilter = val; toast(`Filter: ${val === 'all' ? 'Semua Materi' : (getMaterialById(val)?.title || '')}`); }
+
+    function syncUI() {
+      document.getElementById('stat-xp').textContent = db.xp;
+      document.getElementById('stat-coins').textContent = db.coins;
+      document.getElementById('lobby-count-mat').textContent = db.materials.length;
+      document.getElementById('lobby-count-q').textContent = db.questions.length;
+
+      // Global filter dropdown
+      const gf = document.getElementById('global-filter');
+      gf.innerHTML = `<option value="all">🌐 Semua Materi (${db.questions.length} soal)</option>` +
+        db.materials.map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+      gf.value = selectedFilter === 'all' || getMaterialById(selectedFilter) ? selectedFilter : 'all';
+
+      // CMS material dropdown
+      const cmsSel = document.getElementById('cms-q-mat');
+      cmsSel.innerHTML = db.materials.map(m => `<option value="${m.id}">${m.title}</option>`).join('');
+
+      renderMateriView();
+      renderCMSLists();
+    }
+
+    function renderMateriView() {
+      const grid = document.getElementById('materi-grid');
+      grid.innerHTML = db.materials.map(m => {
+        const count = db.questions.filter(q => q.materialId === m.id).length;
+        const facts = (m.keyFacts || '').split(';').filter(Boolean).map(f => `<li class="text-xs text-amber-200/90">• ${f.trim()}</li>`).join('');
+        return `
+          <div class="bg-slate-900/80 border border-slate-700 rounded-3xl p-5 flex flex-col justify-between gap-3">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <h3 class="text-lg font-bold text-sky-300">${m.title}</h3>
+                <span class="bg-emerald-500/20 text-emerald-300 text-[10px] font-bold px-2.5 py-0.5 rounded-full">${count} soal</span>
+              </div>
+              <p class="text-xs sm:text-sm text-slate-300 mb-3">${m.summary}</p>
+              <ul class="space-y-1 bg-slate-950/70 p-3 rounded-2xl border border-slate-800">${facts || '<li class="text-xs text-slate-500">Belum ada poin penting.</li>'}</ul>
+            </div>
+            <button onclick="selectedFilter='${m.id}'; openGame('dash');" class="btn-arcade w-full bg-gradient-to-r from-sky-500 to-blue-600 text-white font-bold py-2.5 rounded-xl text-xs sm:text-sm">
+              🏃 Mainkan Kuis Materi Ini
+            </button>
+          </div>`;
+      }).join('');
+    }
+
+    // ================= CMS LOGIC =================
+    function renderCMSLists() {
+      document.getElementById('cms-mat-count').textContent = db.materials.length;
+      document.getElementById('cms-q-count').textContent = db.questions.length;
+
+      document.getElementById('cms-mat-list').innerHTML = db.materials.map(m => `
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="text-xs font-bold text-white truncate">${m.title}</div>
+          <button onclick="deleteMaterial('${m.id}')" class="bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg">Hapus</button>
+        </div>`).join('');
+
+      document.getElementById('cms-q-list').innerHTML = db.questions.map(q => `
+        <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-white truncate">${q.question}</div>
+            <div class="text-[10px] text-emerald-300 truncate">Kunci: ${q.options[q.correctIndex]} ${q.pairLeft ? `• Pair: ${q.pairLeft}↔${q.pairRight}` : ''}</div>
+          </div>
+          <button onclick="deleteQuestion('${q.id}')" class="bg-rose-600/80 hover:bg-rose-500 text-white text-[10px] font-bold px-2 py-1 rounded-lg shrink-0">Hapus</button>
+        </div>`).join('');
+    }
+    function addMaterial() {
+      const title = document.getElementById('cms-mat-title').value.trim();
+      const summary = document.getElementById('cms-mat-summary').value.trim();
+      const keyFacts = document.getElementById('cms-mat-facts').value.trim();
+      if (!title) return toast('Judul materi wajib diisi!');
+      db.materials.push({ id: 'mat-' + Date.now(), title, summary: summary || 'Ringkasan belum diisi.', keyFacts });
+      document.getElementById('cms-mat-title').value = '';
+      document.getElementById('cms-mat-summary').value = '';
+      document.getElementById('cms-mat-facts').value = '';
+      saveDB(); toast('✅ Materi baru ditambahkan!');
+    }
+    function deleteMaterial(id) {
+      db.materials = db.materials.filter(m => m.id !== id);
+      db.questions = db.questions.filter(q => q.materialId !== id);
+      saveDB(); toast('🗑️ Materi & soal terkait dihapus.');
+    }
+    function addQuestion() {
+      const materialId = document.getElementById('cms-q-mat').value;
+      const question = document.getElementById('cms-q-text').value.trim();
+      const options = [0,1,2,3].map(i => document.getElementById(`cms-q-opt${i}`).value.trim());
+      const correctIndex = +document.getElementById('cms-q-correct').value;
+      const explanation = document.getElementById('cms-q-exp').value.trim() || 'Jawaban sesuai konsep materi.';
+      const pairLeft = document.getElementById('cms-q-pairL').value.trim();
+      const pairRight = document.getElementById('cms-q-pairR').value.trim();
+      if (!materialId || !question || options.some(o => !o)) return toast('Lengkapi materi, pertanyaan, dan 4 opsi!');
+      db.questions.push({ id: 'q-' + Date.now(), materialId, question, options, correctIndex, explanation, pairLeft, pairRight });
+      ['text','opt0','opt1','opt2','opt3','exp','pairL','pairR'].forEach(k => document.getElementById('cms-q-'+k).value = '');
+      saveDB(); toast('✅ Soal baru ditambahkan ke semua game!');
+    }
+    function deleteQuestion(id) {
+      db.questions = db.questions.filter(q => q.id !== id);
+      saveDB(); toast('🗑️ Soal dihapus.');
+    }
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'sipa_chemquest_backup.json'; a.click();
+    }
+    function importDataJSON(ev) {
+      const f = ev.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(r.result);
+          if (Array.isArray(data.materials) && Array.isArray(data.questions)) { db = data; saveDB(); toast('📥 Data berhasil diimport!'); }
+        } catch (e) { toast('❌ File JSON tidak valid!'); }
+      };
+      r.readAsText(f);
+    }
+    function resetToDefaultDB() {
+      db = JSON.parse(JSON.stringify(DEFAULT_DB));
+      selectedFilter = 'all'; saveDB(); toast('🔄 Database dikembalikan ke default!');
+    }
+
+    // ================= NAVIGATION & LOOPS =================
+    let activeRAF = null, snakeInterval = null;
+    function stopLoops() {
+      if (activeRAF) { cancelAnimationFrame(activeRAF); activeRAF = null; }
+      if (snakeInterval) { clearInterval(snakeInterval); snakeInterval = null; }
+    }
+    function showView(v) {
+      stopLoops();
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${v}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.toggle('bg-sky-600', b.dataset.nav === v);
+        b.classList.toggle('bg-slate-800', b.dataset.nav !== v);
+      });
+    }
+    function openGame(g) {
+      initAudio(); stopLoops();
+      document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${g}`).classList.remove('hidden');
+      if (g === 'dash') initDashGame();
+      if (g === 'alchemy') initAlchemyGame();
+      if (g === 'snake') initSnakeGame();
+      if (g === 'memory') initMemoryGame();
+      if (g === 'shooter') initShooterGame();
+    }
+    function fitCanvas(id) {
+      const c = document.getElementById(id), r = c.parentElement.getBoundingClientRect();
+      c.width = r.width || 600; c.height = r.height || 300;
+    }
+
+    // ================= GAME 1: CHEM DASH GATE RUNNER =================
+    let dState = { scroll: 0, state: 'running', gateX: 520, gates: 0, q: null, boost: 0, particles: [] };
+    function initDashGame() {
+      fitCanvas('dash-canvas');
+      dState = { scroll: 0, state: 'running', gateX: document.getElementById('dash-canvas').width + 120, gates: 0, q: null, boost: 0, particles: [] };
+      document.getElementById('dash-gates').textContent = '0';
+      document.getElementById('dash-gate-panel').classList.add('hidden');
+      dashLoop();
+    }
+    function showDashGateQuestion() {
+      const pool = getFilteredQuestions();
+      dState.q = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('dash-q-mat').textContent = getMaterialById(dState.q.materialId)?.title || 'Kimia';
+      document.getElementById('dash-q-text').textContent = dState.q.question;
+      document.getElementById('dash-exp-box').classList.add('hidden');
+      const opts = document.getElementById('dash-q-opts');
+      opts.innerHTML = dState.q.options.map((o, i) =>
+        `<button onclick="answerDashGate(${i})" class="btn-arcade bg-slate-800 hover:bg-sky-700 border border-slate-600 text-white font-bold py-2.5 px-3 rounded-xl text-xs sm:text-sm text-left">
+          <span class="text-sky-300 mr-1.5">${['A','B','C','D'][i]}.</span> ${o}
+        </button>`).join('');
+      document.getElementById('dash-gate-panel').classList.remove('hidden');
+      document.getElementById('dash-status-badge').textContent = '🔒 Berhenti! Jawab soal untuk membuka gerbang';
+    }
+    function answerDashGate(idx) {
+      const exp = document.getElementById('dash-exp-box');
+      exp.classList.remove('hidden');
+      if (idx === dState.q.correctIndex) {
+        sfxOk(); dState.gates++; dState.boost = 45; dState.state = 'running';
+        dState.gateX = document.getElementById('dash-canvas').width + 260;
+        document.getElementById('dash-gates').textContent = dState.gates;
+        exp.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200';
+        exp.textContent = `✅ Benar! ${dState.q.explanation}`;
+        addReward(15, 10, 'Gerbang Terbuka!');
+        for (let i = 0; i < 20; i++) dState.particles.push({ x: 180, y: 180, vx: Math.random()*6-2, vy: Math.random()*-6, l: 1 });
+        document.getElementById('dash-status-badge').textContent = '🚀 Turbo Boost! Melaju ke gerbang berikutnya...';
+        setTimeout(() => document.getElementById('dash-gate-panel').classList.add('hidden'), 1200);
+      } else {
+        sfxNo();
+        exp.className = 'p-3 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-200 shake';
+        exp.textContent = `❌ Salah! Karakter masih tertahan. Penjelasan: ${dState.q.explanation}`;
+      }
+    }
+    function dashLoop() {
+      const c = document.getElementById('dash-canvas'), ctx = c.getContext('2d');
+      const W = c.width, H = c.height, ground = H - 46;
+      const spd = dState.state === 'running' ? (dState.boost > 0 ? 7.5 : 4.2) : 0;
+      if (dState.boost > 0) dState.boost--;
+      dState.scroll += spd;
+
+      if (dState.state === 'running') {
+        dState.gateX -= spd;
+        if (dState.gateX <= 170) {
+          dState.state = 'locked'; dState.gateX = 170; showDashGateQuestion();
+        }
+      }
+      // Sky & Parallax Hills
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#0c4a6e'); sky.addColorStop(1, '#0f172a');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      for (let i = 0; i < 4; i++) {
+        const cx = ((i * 220) - (dState.scroll * 0.25)) % (W + 180);
+        ctx.beginPath(); ctx.arc(cx < -80 ? cx + W + 180 : cx, 50 + (i%2)*25, 22, 0, Math.PI*2); ctx.fill();
+      }
+      // Ground
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(0, ground, W, 46);
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, ground, W, 4);
+
+      // Gate Barrier
+      ctx.fillStyle = dState.state === 'locked' ? '#f59e0b' : '#ef4444';
+      ctx.fillRect(dState.gateX, ground - 95, 22, 95);
+      ctx.fillStyle = '#fff'; ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🔒', dState.gateX + 11, ground - 52);
+
+      // Runner Avatar
+      const bob = dState.state === 'running' ? Math.sin(Date.now() * 0.018) * 6 : 0;
+      ctx.font = '38px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('🧑‍🔬', 110, ground - 16 + bob);
+
+      // Particles
+      for (let i = dState.particles.length - 1; i >= 0; i--) {
+        const p = dState.particles[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.25; p.l -= 0.03;
+        if (p.l <= 0) { dState.particles.splice(i, 1); continue; }
+        ctx.globalAlpha = p.l; ctx.fillStyle = '#4ade80'; ctx.fillRect(p.x, p.y, 6, 6);
+      }
+      ctx.globalAlpha = 1;
+      activeRAF = requestAnimationFrame(dashLoop);
+    }
+
+    // ================= GAME 2: ALCHEMY LAB MATCH =================
+    let alcCombo = 1, alcQ = null;
+    function initAlchemyGame() { alcCombo = 1; document.getElementById('alc-combo').textContent = 'x1'; nextAlchemyQ(); }
+    function nextAlchemyQ() {
+      const pool = getFilteredQuestions();
+      alcQ = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('alc-q-text').textContent = alcQ.question;
+      document.getElementById('alc-exp-box').classList.add('hidden');
+      const cols = ['from-sky-500 to-blue-600', 'from-fuchsia-500 to-purple-600', 'from-amber-500 to-orange-500', 'from-rose-500 to-pink-600'];
+      document.getElementById('alc-orbs').innerHTML = alcQ.options.map((o, i) =>
+        `<button onclick="mixAlchemyOrb(${i})" class="btn-arcade bg-gradient-to-r ${cols[i]} text-white font-bold py-3 px-4 rounded-2xl text-xs sm:text-sm">
+          🧪 ${o}
+        </button>`).join('');
+    }
+    function mixAlchemyOrb(idx) {
+      const exp = document.getElementById('alc-exp-box'); exp.classList.remove('hidden');
+      const liq = document.getElementById('alc-liquid');
+      if (idx === alcQ.correctIndex) {
+        sfxOk(); alcCombo = Math.min(3, alcCombo + 1);
+        document.getElementById('alc-combo').textContent = `x${alcCombo}`;
+        liq.style.background = 'linear-gradient(to top, #10b981, #38bdf8)';
+        document.getElementById('alc-status').textContent = 'Reaksi Sempurna! ✨';
+        exp.className = 'p-3.5 rounded-2xl text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-200';
+        exp.textContent = `✅ Benar! ${alcQ.explanation}`;
+        addReward(10 * alcCombo, 8, `Combo x${alcCombo}!`);
+        setTimeout(nextAlchemyQ, 1300);
+      } else {
+        sfxNo(); alcCombo = 1;
+        document.getElementById('alc-combo').textContent = 'x1';
+        liq.style.background = 'linear-gradient(to top, #e11d48, #f97316)';
+        document.getElementById('alc-status').textContent = 'Ramuan Gagal! 💥';
+        exp.className = 'p-3.5 rounded-2xl text-xs sm:text-sm font-semibold bg-rose-500/20 text-rose-200 shake';
+        exp.textContent = `❌ Salah! Penjelasan: ${alcQ.explanation}`;
+      }
+    }
+
+    // ================= GAME 3: CHEM SNAKE =================
+    let snake = [], sDir = {x:1,y:0}, sScore = 0, sLives = 3, sQ = null, sFoods = [];
+    const GRID = 14, ORB_COLS = ['#38bdf8','#facc15','#f472b6','#fb923c'];
+    function setSnakeDir(x, y) { if (x !== -sDir.x || y !== -sDir.y) sDir = {x, y}; }
+    window.addEventListener('keydown', e => {
+      if (!document.getElementById('view-snake').classList.contains('hidden')) {
+        if (e.key==='ArrowUp'||e.key==='w') setSnakeDir(0,-1);
+        if (e.key==='ArrowDown'||e.key==='s') setSnakeDir(0,1);
+        if (e.key==='ArrowLeft'||e.key==='a') setSnakeDir(-1,0);
+        if (e.key==='ArrowRight'||e.key==='d') setSnakeDir(1,0);
+      }
+    });
+    function initSnakeGame() {
+      fitCanvas('snake-canvas');
+      snake = [{x:5,y:7},{x:4,y:7},{x:3,y:7}]; sDir = {x:1,y:0}; sScore = 0; sLives = 3;
+      document.getElementById('snake-score').textContent = '0';
+      document.getElementById('snake-lives').textContent = '❤️❤️❤️';
+      loadSnakeQ();
+      snakeInterval = setInterval(snakeTick, 190);
+    }
+    function loadSnakeQ() {
+      const pool = getFilteredQuestions();
+      sQ = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('snake-q').textContent = sQ.question;
+      document.getElementById('snake-legend').innerHTML = sQ.options.map((o, i) =>
+        `<div class="bg-slate-800 px-2 py-1 rounded-lg truncate" style="color:${ORB_COLS[i]}">${['A','B','C','D'][i]}: ${o}</div>`).join('');
+      sFoods = [0,1,2,3].map(i => ({ idx: i, x: Math.floor(Math.random()*GRID), y: Math.floor(Math.random()*GRID) }));
+    }
+    function snakeTick() {
+      const head = { x: (snake[0].x + sDir.x + GRID) % GRID, y: (snake[0].y + sDir.y + GRID) % GRID };
+      snake.unshift(head);
+      const hit = sFoods.find(f => f.x === head.x && f.y === head.y);
+      if (hit) {
+        if (hit.idx === sQ.correctIndex) {
+          sfxOk(); sScore += 15; document.getElementById('snake-score').textContent = sScore;
+          addReward(15, 10, 'Orb Benar!'); loadSnakeQ();
+        } else {
+          sfxNo(); sLives--; snake.pop();
+          document.getElementById('snake-lives').textContent = '❤️'.repeat(Math.max(0, sLives));
+          openModal('❌ Orb Salah!', `<p>${sQ.explanation}</p>`);
+          if (sLives <= 0) { clearInterval(snakeInterval); initSnakeGame(); return; }
+          loadSnakeQ();
+        }
+      } else snake.pop();
+      drawSnake();
+    }
+    function drawSnake() {
+      const c = document.getElementById('snake-canvas'), ctx = c.getContext('2d'), cs = c.width / GRID;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, c.width, c.height);
+      sFoods.forEach(f => {
+        ctx.fillStyle = ORB_COLS[f.idx];
+        ctx.beginPath(); ctx.arc(f.x*cs + cs/2, f.y*cs + cs/2, cs*0.42, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#020617'; ctx.font = `bold ${Math.floor(cs*0.48)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(['A','B','C','D'][f.idx], f.x*cs + cs/2, f.y*cs + cs/2);
+      });
+      snake.forEach((s, i) => {
+        ctx.fillStyle = i === 0 ? '#4ade80' : '#16a34a';
+        ctx.fillRect(s.x*cs + 2, s.y*cs + 2, cs - 4, cs - 4);
+      });
+    }
+
+    // ================= GAME 4: CHEM MEMORY FLIP =================
+    let memFlipped = [], memMoves = 0, memMatches = 0, memLock = false;
+    function initMemoryGame() {
+      const pool = getFilteredQuestions().filter(q => q.pairLeft && q.pairRight).slice(0, 6);
+      const src = pool.length >= 3 ? pool : db.questions.filter(q => q.pairLeft && q.pairRight).slice(0, 6);
+      let cards = [];
+      src.forEach((q, idx) => {
+        cards.push({ pid: idx, text: q.pairLeft, exp: q.explanation });
+        cards.push({ pid: idx, text: q.pairRight, exp: q.explanation });
+      });
+      cards.sort(() => Math.random() - 0.5);
+      memFlipped = []; memMoves = 0; memMatches = 0; memLock = false;
+      document.getElementById('mem-moves').textContent = '0';
+      document.getElementById('mem-matches').textContent = '0';
+      document.getElementById('mem-grid').innerHTML = cards.map((c, i) => `
+        <div class="mem-card h-24 sm:h-28" data-idx="${i}" data-pid="${c.pid}" onclick="flipMemCard(this, '${c.exp.replace(/'/g,"\\'")}')">
+          <div class="mem-inner">
+            <div class="mem-face mem-back text-2xl font-bold text-white">🧪</div>
+            <div class="mem-face mem-front text-xs sm:text-sm font-bold text-sky-200">${c.text}</div>
+          </div>
+        </div>`).join('');
+    }
+    function flipMemCard(el, exp) {
+      if (memLock || el.classList.contains('flipped') || el.classList.contains('matched')) return;
+      sfxFlip(); el.classList.add('flipped'); memFlipped.push({ el, exp });
+      if (memFlipped.length === 2) {
+        memMoves++; document.getElementById('mem-moves').textContent = memMoves;
+        const [a, b] = memFlipped;
+        if (a.el.dataset.pid === b.el.dataset.pid) {
+          sfxOk(); a.el.classList.add('matched'); b.el.classList.add('matched');
+          memMatches++; document.getElementById('mem-matches').textContent = memMatches;
+          addReward(15, 10, 'Pasangan Cocok!'); memFlipped = [];
+          toast(`✅ ${exp}`);
+        } else {
+          memLock = true; sfxNo();
+          setTimeout(() => { a.el.classList.remove('flipped'); b.el.classList.remove('flipped'); memFlipped = []; memLock = false; }, 750);
+        }
+      }
+    }
+
+    // ================= GAME 5: ASTRO-CHEM SHOOTER =================
+    let shX = 200, shBullets = [], shAsts = [], shScore = 0, shQ = null;
+    function initShooterGame() {
+      fitCanvas('shooter-canvas');
+      shX = document.getElementById('shooter-canvas').width / 2;
+      shBullets = []; shScore = 0; document.getElementById('sh-score').textContent = '0';
+      loadShooterQ(); shooterLoop();
+    }
+    function loadShooterQ() {
+      const c = document.getElementById('shooter-canvas'), pool = getFilteredQuestions();
+      shQ = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('sh-q').textContent = shQ.question;
+      document.getElementById('sh-legend').innerHTML = shQ.options.map((o, i) =>
+        `<div class="truncate" style="color:${ORB_COLS[i]}">${['A','B','C','D'][i]}: ${o}</div>`).join('');
+      shAsts = [0,1,2,3].map(i => ({ idx: i, x: (c.width/5)*(i+1), y: -30 - i*35, vy: 0.7 + Math.random()*0.4 }));
+    }
+    document.getElementById('shooter-canvas').addEventListener('pointermove', e => {
+      const r = e.target.getBoundingClientRect(); shX = e.clientX - r.left;
+    });
+    document.getElementById('shooter-canvas').addEventListener('pointerdown', () => {
+      sfxShoot(); shBullets.push({ x: shX, y: document.getElementById('shooter-canvas').height - 52 });
+    });
+    window.addEventListener('keydown', e => {
+      if (!document.getElementById('view-shooter').classList.contains('hidden')) {
+        if (e.key === 'ArrowLeft') shX = Math.max(24, shX - 22);
+        if (e.key === 'ArrowRight') shX = Math.min(document.getElementById('shooter-canvas').width - 24, shX + 22);
+        if (e.key === ' ') { e.preventDefault(); sfxShoot(); shBullets.push({ x: shX, y: document.getElementById('shooter-canvas').height - 52 }); }
+      }
+    });
+    function shooterLoop() {
+      const c = document.getElementById('shooter-canvas'), ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.fillStyle = '#020617'; ctx.fillRect(0, 0, W, H);
+      // Ship
+      ctx.font = '32px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚀', shX, H - 20);
+      // Bullets
+      ctx.fillStyle = '#38bdf8';
+      for (let i = shBullets.length - 1; i >= 0; i--) {
+        const b = shBullets[i]; b.y -= 7; ctx.fillRect(b.x - 2, b.y, 4, 12);
+        if (b.y < 0) shBullets.splice(i, 1);
+      }
+      // Asteroids
+      for (let i = shAsts.length - 1; i >= 0; i--) {
+        const a = shAsts[i]; a.y += a.vy;
+        ctx.fillStyle = ORB_COLS[a.idx];
+        ctx.beginPath(); ctx.arc(a.x, a.y, 22, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#020617'; ctx.font = 'bold 16px sans-serif'; ctx.textBaseline = 'middle';
+        ctx.fillText(['A','B','C','D'][a.idx], a.x, a.y);
+        if (a.y > H + 25) a.y = -30;
+        for (let j = shBullets.length - 1; j >= 0; j--) {
+          const b = shBullets[j];
+          if (Math.hypot(b.x - a.x, b.y - a.y) < 24) {
+            shBullets.splice(j, 1);
+            if (a.idx === shQ.correctIndex) {
+              sfxOk(); shScore += 20; document.getElementById('sh-score').textContent = shScore;
+              addReward(20, 12, 'Asteroid Hancur!'); loadShooterQ(); break;
+            } else {
+              sfxNo(); openModal('❌ Asteroid Salah!', `<p>${shQ.explanation}</p>`); loadShooterQ(); break;
+            }
+          }
+        }
+      }
+      activeRAF = requestAnimationFrame(shooterLoop);
+    }
+
+    // INIT
+    loadDB();
+  </script>
+</body>
+</html>
